@@ -1,40 +1,20 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { UserService } from '../user/user.service.js';
-import {
-  AuthenticationRegistry,
-  SessionCookieProvider,
-  type SessionRecord,
-} from '@nestjs/authentication';
+import { UsersService } from '../users/user.service.js';
 import { User } from '../../database/schema/users.schema.js';
-import { CredentialsService } from './credentials.service.js';
 import { SignupDto } from './dto/signup.dto.js';
+import { hashPassword, verifyPassword } from '../../utils/hashing.js';
 
 @Injectable()
-export class AuthService extends SessionCookieProvider<User> {
-  constructor(
-    private readonly credentialsService: CredentialsService,
-    private readonly userService: UserService,
-    registry: AuthenticationRegistry,
-  ) {
-    super();
-    registry.registerProvider(this);
-  }
-
-  async validate(session: SessionRecord): Promise<User | undefined> {
-    return this.userService.findById(Number(session.userId));
-  }
+export class AuthService {
+  constructor(private readonly userService: UsersService) {}
 
   async createUser(user: SignupDto) {
-    if (await this.userService.findByEmail(user.email)) {
+    if (await this.userService.findUserByEmail(user.email)) {
       throw new ConflictException('User already exists');
     }
-    const hashedPassword = await this.credentialsService.hashPassword(
-      user.password,
-    );
-    await this.userService.createUser({
-      ...user,
-      passwordHash: hashedPassword,
-    });
+    const { password, ...userData } = user;
+    const hashedPassword = await hashPassword(password);
+    await this.userService.createUser(userData, hashedPassword);
     return { message: 'User registered successfully' };
   }
 }

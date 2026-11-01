@@ -15,6 +15,17 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.users.id,
       to: r.bookings.customerId,
     }),
+    authIdentities: r.many.authIdentities({
+      from: r.users.id,
+      to: r.authIdentities.userId,
+    }),
+  },
+  authIdentities: {
+    user: r.one.users({
+      from: r.authIdentities.userId,
+      to: r.users.id,
+      optional: false, // an identity always has a user (FK is NOT NULL)
+    }),
   },
   businesses: {
     owner: r.one.users({

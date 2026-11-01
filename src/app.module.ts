@@ -4,23 +4,18 @@ import { AppService } from './app.service.js';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { relations } from './database/schema/relations.js';
-import { UserModule } from './modules/user/user.module.js';
+import { UsersModule } from './modules/users/user.module.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthModule } from './modules/auth/auth.module.js';
 import config from './config/config.js';
 import configValidation from './config/config.validation.js';
-import { AuthenticationModule } from '@nestjs/authentication';
-import { APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ZodValidationPipe } from 'nestjs-zod';
+import { ThrottlerGuard, ThrottlerModule, minutes } from '@nestjs/throttler';
+import GlobalExceptionFilter from './common/filters/global-exception.filter.js';
 
 @Module({
   imports: [
-    AuthenticationModule.forRoot({
-      session: {
-        absoluteTtl: '14d', // signed out after 14 days, however active
-        idleTtl: '3d', // or after 3 days without a request
-      },
-    }),
     ConfigModule.forRoot({
       isGlobal: true,
       load: [config],
@@ -35,7 +30,8 @@ import { ZodValidationPipe } from 'nestjs-zod';
         relations,
       }),
     }),
-    UserModule,
+    ThrottlerModule.forRoot([{ name: 'default', ttl: minutes(1), limit: 100 }]),
+    UsersModule,
     AuthModule,
   ],
   controllers: [AppController],
@@ -44,6 +40,11 @@ import { ZodValidationPipe } from 'nestjs-zod';
     {
       provide: APP_PIPE,
       useClass: ZodValidationPipe,
+    },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    {
+      provide: APP_FILTER,
+      useClass: GlobalExceptionFilter,
     },
   ],
 })
