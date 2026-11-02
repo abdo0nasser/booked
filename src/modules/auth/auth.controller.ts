@@ -1,7 +1,15 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
-import * as dto from './dto/index.js';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
+import { Public } from '../../common/decorators/public.decorator.js';
 import { AuthService } from './auth.service.js';
-import { Public } from '@nestjs/authentication';
+import * as dto from './dto/index.js';
+import { LocalAuthGuard } from './guards/local.guard.js';
 
 @Controller('auth')
 export class AuthController {
@@ -12,5 +20,13 @@ export class AuthController {
   async signup(@Body() signupDto: dto.SignupDto) {
     await this.authService.createUser(signupDto);
     return { message: 'User registered successfully' };
+  }
+
+  @Public()
+  @UseGuards(LocalAuthGuard)
+  @Post('signin')
+  @HttpCode(200)
+  async signIn(@Request() req: any) {
+    return req.user;
   }
 }
