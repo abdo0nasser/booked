@@ -10,6 +10,7 @@ import { Public } from '../../common/decorators/public.decorator.js';
 import { AuthService } from './auth.service.js';
 import * as dto from './dto/index.js';
 import { LocalAuthGuard } from './guards/local.guard.js';
+import { ConfigService } from '@nestjs/config';
 
 @Controller('auth')
 export class AuthController {
@@ -27,6 +28,6 @@ export class AuthController {
   @Post('signin')
   @HttpCode(200)
   async signIn(@Request() req: any) {
-    return req.user;
+    return this.authService.login(req.user);
   }
 }

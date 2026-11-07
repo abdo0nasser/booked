@@ -13,6 +13,7 @@ import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { ThrottlerGuard, ThrottlerModule, minutes } from '@nestjs/throttler';
 import GlobalExceptionFilter from './common/filters/global-exception.filter.js';
+import { JwtAuthGuard } from './modules/auth/guards/jwt.guard.js';
 
 @Module({
   imports: [
@@ -37,6 +38,10 @@ import GlobalExceptionFilter from './common/filters/global-exception.filter.js';
   controllers: [AppController],
   providers: [
     AppService,
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
     {
       provide: APP_PIPE,
       useClass: ZodValidationPipe,

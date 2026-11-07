@@ -1,6 +1,9 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import { UsersService } from '../users/user.service.js';
-import { User } from '../../database/schema/users.schema.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { hashPassword, verifyPassword } from '../../utils/hashing.js';
 import { JwtService } from '@nestjs/jwt';
@@ -35,13 +38,8 @@ export class AuthService {
     return { accessToken };
   }
 
-  async verifyUser(
-    email: string,
-    password: string,
-  ): Promise<{ accessToken: string } | null> {
-    console.log('verifyUser', email, password);
+  async verifyUser(email: string, password: string) {
     const user = await this.userService.findIdentityByEmail(email);
-
     if (!user) {
       return null;
     }
@@ -50,9 +48,21 @@ export class AuthService {
 
     const isValidPassword = await verifyPassword(String(storedHash), password);
     if (!isValidPassword || !user) {
-      return null;
+      throw new BadRequestException('invalid credentials');
     }
-    return { accessToken: 'ok' };
+
+    return user;
+  }
+
+  async login(user: any) {
+    const payload = {
+      username: user.username,
+      sub: user.userId,
+      email: user.email,
+    };
+    return {
+      access_token: await this.generateToken(payload),
+    };
   }
 
   private async generateToken(payload: JwtPayload): Promise<string> {
