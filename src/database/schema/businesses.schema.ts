@@ -4,7 +4,6 @@ import {
   integer,
   varchar,
   timestamp,
-  uniqueIndex,
   index,
   boolean,
   smallint,
@@ -17,10 +16,10 @@ export const businesses = pgTable(
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     name: varchar('name', { length: 256 }).notNull(),
-    slug: varchar('slug', { length: 256 }).notNull().unique(),
+    handle: varchar('handle', { length: 256 }).unique().notNull(),
     address: varchar('address', { length: 256 }).notNull(),
     email: varchar('email', { length: 256 }),
-    phone: varchar('phone', { length: 13 }),
+    phone: varchar('phone', { length: 16 }),
     description: varchar('description', { length: 512 }),
     isActive: boolean('is_active').notNull().default(true),
     cancellationNoticeInMinutes: smallint(
@@ -37,9 +36,8 @@ export const businesses = pgTable(
   },
   (table) => [
     index('businesses_owner_id_idx').on(table.ownerId),
-    // Database-level lowercase unique enforcement for checking
-    uniqueIndex('businesses_email_lower_uidx').on(sql`lower(${table.email})`),
-    uniqueIndex('businesses_phone_uidx').on(sql`(${table.phone})`),
+    // Database-level lowercase enforcement for checking
+    index('businesses_email_lower_uidx').on(sql`lower(${table.email})`),
     check(
       'businesses_cancellation_notice_nonnegative',
       sql`${table.cancellationNoticeInMinutes} >= 0`,
