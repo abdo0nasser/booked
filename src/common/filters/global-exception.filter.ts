@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Injectable,
   BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ZodValidationException } from 'nestjs-zod';
@@ -16,12 +17,22 @@ import { ERROR_STATUS_MAP } from '../errors/error-status-map.js';
 @Injectable()
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(GlobalExceptionFilter.name);
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
-    const { status, code, message, details } =
+    const { status, code, message, details, logLevel } =
       this.normalizeException(exception);
+
+    // 4xx are already in the request log; only server errors need detail here
+    if (logLevel === 'error') {
+      this.logger.error(
+        { err: exception, code, status, path: request.url },
+        'Request failed',
+      );
+    }
 
     return response.status(status).json({
       success: false,

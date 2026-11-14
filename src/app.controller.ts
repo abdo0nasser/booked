@@ -1,11 +1,12 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service.js';
-import { JwtAuthGuard } from './modules/auth/guards/jwt.guard.js';
+import { Public } from './common/decorators/public.decorator.js';
 
 @Controller()
 export class AppController {
   constructor(private readonly appService: AppService) {}
 
+  @Public()
   @Get('health')
   getHealth(): Record<string, string> {
     return { status: 'ok' };

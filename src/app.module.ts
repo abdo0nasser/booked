@@ -15,6 +15,7 @@ import { ThrottlerGuard, ThrottlerModule, minutes } from '@nestjs/throttler';
 import GlobalExceptionFilter from './common/filters/global-exception.filter.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt.guard.js';
 import { BusinessesModule } from './modules/businesses/businesses.module.js';
+import { AppLoggerModule } from './modules/app-logger/app-logger.module.js';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { BusinessesModule } from './modules/businesses/businesses.module.js';
         relations,
       }),
     }),
+    AppLoggerModule,
     ThrottlerModule.forRoot([{ name: 'default', ttl: minutes(1), limit: 100 }]),
     UsersModule,
     AuthModule,

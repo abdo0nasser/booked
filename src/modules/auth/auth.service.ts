@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import { UsersService } from '../users/user.service.js';
 import { SignupDto } from './dto/signup.dto.js';
@@ -11,6 +12,8 @@ import { JwtPayload } from '../../common/interfaces/jwt-payload.js';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly userService: UsersService,
     private readonly jwtService: JwtService,
@@ -35,12 +38,14 @@ export class AuthService {
     };
 
     const accessToken = await this.generateToken(payload);
+    this.logger.log({ userId: createdUser.id }, 'User registered');
     return { accessToken };
   }
 
   async verifyUser(email: string, password: string) {
     const user = await this.userService.findIdentityByEmail(email);
     if (!user) {
+      this.logger.warn('Signin failed: unknown email');
       return null;
     }
     const identity = user?.authIdentities[0];
@@ -48,6 +53,7 @@ export class AuthService {
 
     const isValidPassword = await verifyPassword(String(storedHash), password);
     if (!isValidPassword || !user) {
+      this.logger.warn({ userId: user.id }, 'Signin failed: wrong password');
       throw new BadRequestException('invalid credentials');
     }
     return user;
@@ -59,6 +65,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
     };
+    this.logger.log({ userId: user.id }, 'User signed in');
     return {
       access_token: await this.generateToken(payload),
     };

@@ -2,6 +2,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { BusinessesRepository } from './businesses.repository.js';
@@ -12,6 +13,8 @@ import { PaginationDto } from '../../common/pagination.dto.js';
 
 @Injectable()
 export class BusinessesService {
+  private readonly logger = new Logger(BusinessesService.name);
+
   constructor(private readonly businessesRepository: BusinessesRepository) {}
 
   async createBusiness(
@@ -34,6 +37,10 @@ export class BusinessesService {
 
     const createdBusiness =
       await this.businessesRepository.createBusiness(businessData);
+    this.logger.log(
+      { businessId: createdBusiness.id, ownerId: user.sub },
+      'Business created',
+    );
 
     return createdBusiness;
   }
@@ -47,6 +54,7 @@ export class BusinessesService {
       throw new ForbiddenException('Only the owner can delete his business');
 
     await this.businessesRepository.deleteBusinessById(id, user.sub);
+    this.logger.log({ businessId: id, ownerId: user.sub }, 'Business deleted');
   }
 
   async updateBusiness(
@@ -70,6 +78,10 @@ export class BusinessesService {
       id,
       user.sub,
       updateBusinessDto,
+    );
+    this.logger.log(
+      { businessId: id, ownerId: user.sub, fields: Object.keys(updateBusinessDto) },
+      'Business updated',
     );
 
     return updatedBusiness;
