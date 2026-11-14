@@ -10,7 +10,6 @@ import { Public } from '../../common/decorators/public.decorator.js';
 import { AuthService } from './auth.service.js';
 import * as dto from './dto/index.js';
 import { LocalAuthGuard } from './guards/local.guard.js';
-import { ConfigService } from '@nestjs/config';
 
 @Controller('auth')
 export class AuthController {

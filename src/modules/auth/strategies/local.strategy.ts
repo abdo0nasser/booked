@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { AuthService } from '../auth.service.js';
 import { SigninDto } from '../dto/index.js';
+import { User } from '../../../database/schema/users.schema.js';
 
 @Injectable()
 export class LocalStrategy extends PassportStrategy(Strategy) {
@@ -14,7 +15,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
     super({ usernameField: 'email' });
   }
 
-  async validate(email: string, password: string): Promise<any> {
+  async validate(email: string, password: string): Promise<User> {
     const parsed = SigninDto.schema.safeParse({ email, password });
     if (!parsed.success) throw new BadRequestException(parsed.error.issues);
 
@@ -23,7 +24,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
       parsed.data.password,
     );
     if (!user) {
-      throw new UnauthorizedException();
+      throw new UnauthorizedException('Invalid Credentials'); 
     }
     return user;
   }

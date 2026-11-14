@@ -50,14 +50,13 @@ export class AuthService {
     if (!isValidPassword || !user) {
       throw new BadRequestException('invalid credentials');
     }
-
     return user;
   }
 
   async login(user: any) {
     const payload = {
       username: user.username,
-      sub: user.userId,
+      sub: user.id,
       email: user.email,
     };
     return {

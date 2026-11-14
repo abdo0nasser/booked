@@ -14,6 +14,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { ThrottlerGuard, ThrottlerModule, minutes } from '@nestjs/throttler';
 import GlobalExceptionFilter from './common/filters/global-exception.filter.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt.guard.js';
+import { BusinessesModule } from './modules/businesses/businesses.module.js';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt.guard.js';
     ThrottlerModule.forRoot([{ name: 'default', ttl: minutes(1), limit: 100 }]),
     UsersModule,
     AuthModule,
+    BusinessesModule,
   ],
   controllers: [AppController],
   providers: [

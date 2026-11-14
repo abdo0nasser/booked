@@ -5,6 +5,7 @@ import {
   NewUser,
   users,
   authIdentities,
+  User,
 } from '../../database/schema/users.schema.js';
 import { mapDatabaseError } from '../../common/errors/database.error.js';
 
@@ -15,7 +16,7 @@ export class UsersRepository {
     private readonly db: Database,
   ) {}
 
-  async createUser(user: NewUser, passwordHash: string) {
+  async createUser(user: NewUser, passwordHash: string): Promise<User> {
     try {
       return await this.db.transaction(async (tx) => {
         const [createdUser] = await tx.insert(users).values(user).returning();

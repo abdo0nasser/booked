@@ -12,6 +12,7 @@ const UNIQUE_CONSTRAINT_MESSAGES: Record<string, string> = {
   // IDX_USER_EMAIL_UNIQUE: 'Email already in use',
   users_email_key: 'Email already in use',
   users_username_key: 'Username already in use',
+  businesses_handle_key: 'Business with this handle already exists',
 };
 
 export class DatabaseError extends DomainError {
@@ -40,6 +41,14 @@ export class NotFoundError extends DomainError {
   }
 }
 
+export class ForeignKeyViolationError extends DomainError {
+  readonly code = 'FOREIGN_KEY_VIOLATION';
+  constructor(message = 'Foreign key violation', original?: any) {
+    super(message, original);
+    this.name = 'ForeignKeyViolation';
+  }
+}
+
 export function mapDatabaseError(err: any): DomainError {
   if (!err) return new DatabaseError('Unknown database error');
   const pgError = err.cause ?? err; // unwrap DrizzleQueryError to get the real Postgres error
@@ -51,8 +60,9 @@ export function mapDatabaseError(err: any): DomainError {
     const message =
       UNIQUE_CONSTRAINT_MESSAGES[constraint] ?? 'Unique constraint violation';
     return new UniqueConstraintError(message, err);
+  } else if (code === '23503') {
+    return new ForeignKeyViolationError('Foreign key violation', err);
   }
-  if (code === '23503') return new DatabaseError('Foreign key violation', err);
 
   return new DatabaseError('Database error', err);
 }
