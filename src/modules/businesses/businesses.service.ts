@@ -27,7 +27,7 @@ export class BusinessesService {
       );
 
     if (businessWithHandle) {
-      throw new ConflictException('Business exist with this handle');
+      throw new ConflictException('A business with this handle already exists');
     }
 
     const businessData = {
@@ -51,7 +51,7 @@ export class BusinessesService {
     if (!business) throw new NotFoundException('Business not found');
 
     if (business.ownerId !== user.sub)
-      throw new ForbiddenException('Only the owner can delete his business');
+      throw new ForbiddenException('Only the owner can delete this business');
 
     await this.businessesRepository.deleteBusinessById(id, user.sub);
     this.logger.log({ businessId: id, ownerId: user.sub }, 'Business deleted');
@@ -80,7 +80,11 @@ export class BusinessesService {
       updateBusinessDto,
     );
     this.logger.log(
-      { businessId: id, ownerId: user.sub, fields: Object.keys(updateBusinessDto) },
+      {
+        businessId: id,
+        ownerId: user.sub,
+        fields: Object.keys(updateBusinessDto),
+      },
       'Business updated',
     );
 

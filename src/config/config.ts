@@ -14,4 +14,7 @@ export default () => ({
   log: {
     level: process.env.LOG_LEVEL,
   },
+  redis: {
+    url: process.env.REDIS_URL,
+  },
 });
