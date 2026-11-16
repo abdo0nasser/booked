@@ -6,7 +6,7 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { staff } from './staff.schema.js';
+import { staffMembers } from './staff-members.schema.js';
 
 export const timeOff = pgTable(
   'time_off',
@@ -14,7 +14,7 @@ export const timeOff = pgTable(
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     staffId: integer('staff_id')
       .notNull()
-      .references(() => staff.id),
+      .references(() => staffMembers.id),
     reason: varchar('reason', { length: 512 }).notNull(),
     date: date('date').notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),

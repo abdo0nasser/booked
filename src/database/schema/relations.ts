@@ -7,9 +7,9 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.users.id,
       to: r.businesses.ownerId,
     }),
-    staffMemberships: r.many.staff({
+    staffMemberships: r.many.staffMembers({
       from: r.users.id,
-      to: r.staff.userId,
+      to: r.staffMembers.userId,
     }),
     bookings: r.many.bookings({
       from: r.users.id,
@@ -33,9 +33,9 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.users.id,
       optional: false,
     }),
-    staff: r.many.staff({
+    staff: r.many.staffMembers({
       from: r.businesses.id,
-      to: r.staff.businessId,
+      to: r.staffMembers.businessId,
     }),
     services: r.many.services({
       from: r.businesses.id,
@@ -52,29 +52,29 @@ export const relations = defineRelations(schema, (r) => ({
   },
   staff: {
     business: r.one.businesses({
-      from: r.staff.businessId,
+      from: r.staffMembers.businessId,
       to: r.businesses.id,
       optional: false,
     }),
     user: r.one.users({
-      from: r.staff.userId,
+      from: r.staffMembers.userId,
       to: r.users.id,
       optional: false,
     }),
     staffServices: r.many.staffServices({
-      from: [r.staff.businessId, r.staff.id],
+      from: [r.staffMembers.businessId, r.staffMembers.id],
       to: [r.staffServices.businessId, r.staffServices.staffId],
     }),
     workingHours: r.many.workingHours({
-      from: r.staff.id,
+      from: r.staffMembers.id,
       to: r.workingHours.staffId,
     }),
     timeOff: r.many.timeOff({
-      from: r.staff.id,
+      from: r.staffMembers.id,
       to: r.timeOff.staffId,
     }),
     bookings: r.many.bookings({
-      from: [r.staff.businessId, r.staff.id],
+      from: [r.staffMembers.businessId, r.staffMembers.id],
       to: [r.bookings.businessId, r.bookings.staffId],
     }),
   },
@@ -99,9 +99,9 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.businesses.id,
       optional: false,
     }),
-    staff: r.one.staff({
+    staff: r.one.staffMembers({
       from: [r.staffServices.businessId, r.staffServices.staffId],
-      to: [r.staff.businessId, r.staff.id],
+      to: [r.staffMembers.businessId, r.staffMembers.id],
       optional: false,
     }),
     service: r.one.services({
@@ -111,16 +111,16 @@ export const relations = defineRelations(schema, (r) => ({
     }),
   },
   workingHours: {
-    staff: r.one.staff({
+    staff: r.one.staffMembers({
       from: r.workingHours.staffId,
-      to: r.staff.id,
+      to: r.staffMembers.id,
       optional: false,
     }),
   },
   timeOff: {
-    staff: r.one.staff({
+    staff: r.one.staffMembers({
       from: r.timeOff.staffId,
-      to: r.staff.id,
+      to: r.staffMembers.id,
       optional: false,
     }),
   },
@@ -135,9 +135,9 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.businesses.id,
       optional: false,
     }),
-    staff: r.one.staff({
+    staff: r.one.staffMembers({
       from: [r.bookings.businessId, r.bookings.staffId],
-      to: [r.staff.businessId, r.staff.id],
+      to: [r.staffMembers.businessId, r.staffMembers.id],
       optional: false,
     }),
     service: r.one.services({

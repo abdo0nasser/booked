@@ -1,6 +1,6 @@
 import { pgTable, integer, uniqueIndex, foreignKey } from 'drizzle-orm/pg-core';
 import { services } from './services.schema.js';
-import { staff } from './staff.schema.js';
+import { staffMembers } from './staff-members.schema.js';
 import { businesses } from './businesses.schema.js';
 
 export const staffServices = pgTable(
@@ -12,7 +12,7 @@ export const staffServices = pgTable(
       .references(() => services.id),
     staffId: integer('staff_id')
       .notNull()
-      .references(() => staff.id),
+      .references(() => staffMembers.id),
     businessId: integer('business_id')
       .notNull()
       .references(() => businesses.id),
@@ -25,7 +25,7 @@ export const staffServices = pgTable(
     foreignKey({
       name: 'staff_services_business_staff_fk',
       columns: [table.businessId, table.staffId],
-      foreignColumns: [staff.businessId, staff.id],
+      foreignColumns: [staffMembers.businessId, staffMembers.id],
     }), 
     foreignKey({
       name: 'staff_services_business_service_fk',

@@ -1,5 +1,5 @@
 import { pgTable, integer, smallint, time, check } from 'drizzle-orm/pg-core';
-import { staff } from './staff.schema.js';
+import { staffMembers } from './staff-members.schema.js';
 import { sql } from 'drizzle-orm';
 
 export const workingHours = pgTable(
@@ -8,7 +8,7 @@ export const workingHours = pgTable(
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     staffId: integer('staff_id')
       .notNull()
-      .references(() => staff.id),
+      .references(() => staffMembers.id),
     weekday: smallint('weekday').notNull(),
     startTime: time('start_time').notNull(),
     endTime: time('end_time').notNull(),

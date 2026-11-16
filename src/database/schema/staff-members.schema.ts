@@ -10,8 +10,8 @@ import {
 import { users } from './users.schema.js';
 import { businesses } from './businesses.schema.js';
 
-export const staff = pgTable(
-  'staff',
+export const staffMembers = pgTable(
+  'staff-members',
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     businessId: integer('business_id')
@@ -29,10 +29,7 @@ export const staff = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
-    unique('staff_business_id_id_unique').on(
-      table.businessId,
-      table.id,
-    ),
+    unique('staff_business_id_id_unique').on(table.businessId, table.id),
     uniqueIndex('staff_business_id_user_id_idx').on(
       table.businessId,
       table.userId,
@@ -40,5 +37,5 @@ export const staff = pgTable(
   ],
 );
 
-export type Staff = typeof staff.$inferSelect;
-export type NewStaff = typeof staff.$inferInsert;
+export type StaffMember = typeof staffMembers.$inferSelect;
+export type NewStaffMember = typeof staffMembers.$inferInsert;

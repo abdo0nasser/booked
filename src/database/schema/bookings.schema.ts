@@ -9,7 +9,7 @@ import {
   foreignKey,
 } from 'drizzle-orm/pg-core';
 import { services } from './services.schema.js';
-import { staff } from './staff.schema.js';
+import { staffMembers } from './staff-members.schema.js';
 import { businesses } from './businesses.schema.js';
 import { users } from './users.schema.js';
 import { sql } from 'drizzle-orm';
@@ -33,7 +33,7 @@ export const bookings = pgTable(
       .references(() => businesses.id),
     staffId: integer('staff_id')
       .notNull()
-      .references(() => staff.id),
+      .references(() => staffMembers.id),
     serviceId: integer('service_id')
       .notNull()
       .references(() => services.id),
@@ -60,7 +60,7 @@ export const bookings = pgTable(
     foreignKey({
       name: 'bookings_business_staff_fk',
       columns: [table.businessId, table.staffId],
-      foreignColumns: [staff.businessId, staff.id],
+      foreignColumns: [staffMembers.businessId, staffMembers.id],
     }),
     foreignKey({
       name: 'bookings_business_service_fk',
