@@ -21,6 +21,8 @@ export class UsersService {
   async findIdentityByEmail(
     email: string,
   ): Promise<(User & { authIdentities: AuthIdentity[] }) | undefined> {
-    return await this.userRepository.findIdentityByEmail(email);
+    const userIdentity = await this.userRepository.findIdentityByEmail(email);
+
+    return userIdentity;
   }
 }

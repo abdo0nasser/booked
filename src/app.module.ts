@@ -16,6 +16,7 @@ import { JwtAuthGuard } from './modules/auth/guards/jwt.guard.js';
 import { BusinessesModule } from './modules/businesses/businesses.module.js';
 import { AppLoggerModule } from './modules/app-logger/app-logger.module.js';
 import { CachingModule } from './modules/cache/cache.module.js';
+import { StaffModule } from './modules/staff/staff.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { CachingModule } from './modules/cache/cache.module.js';
     UsersModule,
     AuthModule,
     BusinessesModule,
+    StaffModule,
   ],
   controllers: [AppController],
   providers: [

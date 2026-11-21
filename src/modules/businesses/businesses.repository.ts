@@ -2,9 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { type Database } from '../../database/database.js';
 import {
+  Business,
   businesses,
   NewBusiness,
 } from '../../database/schema/businesses.schema.js';
+import { staffMembers } from '../../database/schema/staff-members.schema.js';
 import { and, eq } from 'drizzle-orm';
 import { mapDatabaseError } from '../../common/errors/database.error.js';
 import { PaginationDto } from '../../common/pagination.dto.js';
@@ -16,27 +18,32 @@ export class BusinessesRepository {
     private readonly db: Database,
   ) {}
 
-  async createBusiness(business: NewBusiness) {
+  async createBusiness(business: NewBusiness): Promise<Business> {
     try {
-      const createdBusiness = (
-        await this.db.insert(businesses).values(business).returning()
-      )[0];
+      const [createdBusiness] = await this.db
+        .insert(businesses)
+        .values(business)
+        .returning();
       return createdBusiness;
     } catch (err) {
       throw mapDatabaseError(err);
     }
   }
 
-  async getBusinessById(businessId: number) {
-    return await this.db.query.businesses.findFirst({
+  async getBusinessById(businessId: number): Promise<Business | undefined> {
+    const business = await this.db.query.businesses.findFirst({
       where: { id: businessId },
     });
+
+    return business;
   }
 
-  async getBusinessByHandle(handle: string) {
-    return await this.db.query.businesses.findFirst({
+  async getBusinessByHandle(handle: string): Promise<Business | undefined> {
+    const business = await this.db.query.businesses.findFirst({
       where: { handle },
     });
+
+    return business;
   }
 
   async deleteBusinessById(
@@ -44,17 +51,14 @@ export class BusinessesRepository {
     userId: number,
   ): Promise<boolean> {
     try {
-      const deletedBusiness = (
-        await this.db
-          .delete(businesses)
-          .where(
-            and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
-          )
-          .returning()
-      )[0];
+      const deletedBusiness = await this.db
+        .delete(businesses)
+        .where(
+          and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
+        )
+        .returning();
 
-      if (!deletedBusiness) return false;
-      return true;
+      return deletedBusiness.length > 0;
     } catch (err) {
       throw mapDatabaseError(err);
     }
@@ -64,24 +68,71 @@ export class BusinessesRepository {
     businessId: number,
     userId: number,
     updateData: Partial<NewBusiness>,
-  ) {
+  ): Promise<Business> {
     try {
-      const updatedBusiness = (
-        await this.db
-          .update(businesses)
-          .set(updateData)
-          .where(
-            and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
-          )
-          .returning()
-      )[0];
+      const [updatedBusiness] = await this.db
+        .update(businesses)
+        .set(updateData)
+        .where(
+          and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
+        )
+        .returning();
       return updatedBusiness;
     } catch (err) {
       throw mapDatabaseError(err);
     }
   }
 
-  async listBusinesses(pagination: PaginationDto) {
+  async deactivateBusiness(
+    businessId: number,
+    userId: number,
+  ): Promise<Business | undefined> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        const [deactivatedBusiness] = await tx
+          .update(businesses)
+          .set({ isActive: false })
+          .where(
+            and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
+          )
+          .returning();
+
+        if (!deactivatedBusiness) return undefined;
+
+        await tx
+          .update(staffMembers)
+          .set({ isActive: false })
+          .where(eq(staffMembers.businessId, businessId));
+
+        return deactivatedBusiness;
+      });
+    } catch (err) {
+      throw mapDatabaseError(err);
+    }
+  }
+
+  async activateBusiness(
+    businessId: number,
+    userId: number,
+  ): Promise<Business> {
+    try {
+      const [activatedBusiness] = await this.db
+        .update(businesses)
+        .set({ isActive: true })
+        .where(
+          and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
+        )
+        .returning();
+
+      return activatedBusiness;
+    } catch (err) {
+      throw mapDatabaseError(err);
+    }
+  }
+
+  async listBusinesses(
+    pagination: PaginationDto,
+  ): Promise<Business[] | undefined> {
     const businesses = await this.db.query.businesses.findMany({
       limit: pagination.limit,
       offset: pagination.offset,

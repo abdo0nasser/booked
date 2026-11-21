@@ -6,6 +6,7 @@ import {
   users,
   authIdentities,
   User,
+  AuthIdentity,
 } from '../../database/schema/users.schema.js';
 import { mapDatabaseError } from '../../common/errors/database.error.js';
 
@@ -34,20 +35,26 @@ export class UsersRepository {
     }
   }
 
-  async findUserById(id: number) {
-    return await this.db.query.users.findFirst({
+  async findUserById(id: number): Promise<User | undefined> {
+    const user = await this.db.query.users.findFirst({
       where: { id },
     });
+
+    return user;
   }
 
-  async findUserByEmail(email: string) {
-    return await this.db.query.users.findFirst({
+  async findUserByEmail(email: string): Promise<User | undefined> {
+    const user = await this.db.query.users.findFirst({
       where: { email },
     });
+
+    return user;
   }
 
-  async findIdentityByEmail(email: string) {
-    return await this.db.query.users.findFirst({
+  async findIdentityByEmail(
+    email: string,
+  ): Promise<(User & { authIdentities: AuthIdentity[] }) | undefined> {
+    const userIdentity = await this.db.query.users.findFirst({
       where: { email },
       with: {
         authIdentities: {
@@ -55,5 +62,7 @@ export class UsersRepository {
         },
       },
     });
+
+    return userIdentity;
   }
 }

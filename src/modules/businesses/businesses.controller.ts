@@ -3,10 +3,12 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
-  Put,
   Query,
 } from '@nestjs/common';
 import { CreateBusinessDto } from './dto/create-business.dto.js';
@@ -33,7 +35,7 @@ export class BusinessesController {
     return createdBusiness;
   }
 
-  @Put(':id')
+  @Patch(':id')
   async updateBusiness(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateBusinessDto: UpdateBusinessDto,
@@ -45,6 +47,22 @@ export class BusinessesController {
       updateBusinessDto,
     );
     return updatedBusiness;
+  }
+
+  @Patch(':id/deactivate')
+  async deactivateBusiness(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return await this.businessService.deactivateBusiness(id, user);
+  }
+
+  @Patch(':id/activate')
+  async activateBusiness(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return await this.businessService.activateBusiness(id, user);
   }
 
   @Public()
@@ -69,11 +87,11 @@ export class BusinessesController {
   }
 
   @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
   async deleteBusiness(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user: JwtPayload,
   ) {
     await this.businessService.deleteBusiness(id, user);
-    return;
   }
 }

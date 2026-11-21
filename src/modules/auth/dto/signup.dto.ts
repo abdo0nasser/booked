@@ -18,9 +18,17 @@ const SignupSchema = z.object({
     .trim()
     .min(3)
     .max(32)
-    .regex(/^[a-zA-Z0-9_-]+$/, {
-      message:
-        'Username can only contain letters, numbers, underscores, and hyphens',
+    .regex(/^[A-Za-z0-9_-]+$/, {
+      error: 'Only letters, numbers, "-" and "_" are allowed',
+      abort: true,
+    })
+    .regex(/^[A-Za-z].*[A-Za-z0-9]$/, {
+      error: 'Must start with a letter and end with a letter or number',
+      abort: true,
+    })
+    .regex(/^(?!.*[_-]{2})/, {
+      error: 'Separators cannot be consecutive',
+      abort: true,
     }),
 });
 

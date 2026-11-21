@@ -24,6 +24,7 @@ import { LoggerModule } from 'nestjs-pino';
                   url: req.url,
                   params: req.params,
                   query: req.query,
+                  body: req.raw.body,
                   remoteAddress: req.remoteAddress,
                   remotePort: req.remotePort,
                   userAgent: req.headers['user-agent'],

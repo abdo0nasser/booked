@@ -37,6 +37,7 @@ export class BusinessesService {
 
     const createdBusiness =
       await this.businessesRepository.createBusiness(businessData);
+
     this.logger.log(
       { businessId: createdBusiness.id, ownerId: user.sub },
       'Business created',
@@ -89,6 +90,46 @@ export class BusinessesService {
     );
 
     return updatedBusiness;
+  }
+
+  async deactivateBusiness(id: number, user: JwtPayload) {
+    await this.assertBusinessOwner(id, user);
+
+    const deactivatedBusiness =
+      await this.businessesRepository.deactivateBusiness(id, user.sub);
+    if (!deactivatedBusiness) throw new NotFoundException('Business not found');
+
+    this.logger.log(
+      { businessId: id, ownerId: user.sub },
+      'Business deactivated',
+    );
+    return deactivatedBusiness;
+  }
+
+  async activateBusiness(id: number, user: JwtPayload) {
+    const business = await this.assertBusinessOwner(id, user);
+    if (business.isActive) return business;
+
+    const activatedBusiness = await this.businessesRepository.activateBusiness(
+      id,
+      user.sub,
+    );
+    if (!activatedBusiness) throw new NotFoundException('Business not found');
+
+    this.logger.log(
+      { businessId: id, ownerId: user.sub },
+      'Business activated',
+    );
+    return activatedBusiness;
+  }
+
+  private async assertBusinessOwner(id: number, user: JwtPayload) {
+    const business = await this.businessesRepository.getBusinessById(id);
+    if (!business) throw new NotFoundException('Business not found');
+    if (business.ownerId !== user.sub) {
+      throw new ForbiddenException('Only the owner can change business status');
+    }
+    return business;
   }
 
   async getBusinessById(id: number) {
