@@ -9,6 +9,7 @@ import { SignupDto } from './dto/signup.dto.js';
 import { hashPassword, verifyPassword } from '../../utils/hashing.js';
 import { JwtService } from '@nestjs/jwt';
 import { JwtPayload } from '../../common/interfaces/jwt-payload.js';
+import { User } from '../../database/schema/users.schema.js';
 
 @Injectable()
 export class AuthService {
@@ -56,15 +57,19 @@ export class AuthService {
       this.logger.warn({ userId: user.id }, 'Signin failed: wrong password');
       throw new BadRequestException('invalid credentials');
     }
+
+    await this.userService.updateLoginStatus(user.id, 'password');
+
     return user;
   }
 
-  async login(user: any) {
+  async login(user: User) {
     const payload = {
       username: user.username,
       sub: user.id,
       email: user.email,
     };
+
     this.logger.log({ userId: user.id }, 'User signed in');
     return {
       access_token: await this.generateToken(payload),

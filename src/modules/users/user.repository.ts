@@ -9,6 +9,7 @@ import {
   AuthIdentity,
 } from '../../database/schema/users.schema.js';
 import { mapDatabaseError } from '../../common/errors/database.error.js';
+import { and, eq } from 'drizzle-orm';
 
 @Injectable()
 export class UsersRepository {
@@ -30,6 +31,24 @@ export class UsersRepository {
         });
         return createdUser;
       });
+    } catch (err) {
+      throw mapDatabaseError(err);
+    }
+  }
+
+  async updateLoginStatus(userId: number, provider: 'password' | 'google') {
+    try {
+      const updatedStatus = await this.db
+        .update(authIdentities)
+        .set({ lastLoginAt: new Date() })
+        .where(
+          and(
+            eq(authIdentities.userId, userId),
+            eq(authIdentities.provider, provider),
+          ),
+        );
+
+      return updatedStatus;
     } catch (err) {
       throw mapDatabaseError(err);
     }
