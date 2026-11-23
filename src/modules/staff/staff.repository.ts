@@ -6,8 +6,16 @@ import {
   StaffMember,
   staffMembers,
 } from '../../database/schema/staff-members.schema.js';
+import { businesses } from '../../database/schema/businesses.schema.js';
 import { mapDatabaseError } from '../../common/errors/database.error.js';
 import { and, eq } from 'drizzle-orm';
+
+export class InactiveBusinessError extends Error {
+  constructor() {
+    super('Cannot modify active staff for an inactive business');
+    this.name = InactiveBusinessError.name;
+  }
+}
 
 @Injectable()
 export class StaffRepository {
@@ -15,13 +23,28 @@ export class StaffRepository {
 
   async addStaffMember(data: NewStaffMember): Promise<StaffMember> {
     try {
-      const [addedStaffMember] = await this.db
-        .insert(staffMembers)
-        .values(data)
-        .returning();
+      return await this.db.transaction(async (tx) => {
+        const [business] = await tx
+          .select()
+          .from(businesses)
+          .where(eq(businesses.id, data.businessId))
+          .for('update');
 
-      return addedStaffMember;
+        if (!business?.isActive) {
+          throw new InactiveBusinessError();
+        }
+
+        const [addedStaffMember] = await tx
+          .insert(staffMembers)
+          .values(data)
+          .returning();
+
+        return addedStaffMember;
+      });
     } catch (err) {
+      if (err instanceof InactiveBusinessError) {
+        throw err;
+      }
       throw mapDatabaseError(err);
     }
   }
@@ -70,16 +93,31 @@ export class StaffRepository {
     businessId: number,
   ): Promise<StaffMember> {
     try {
-      const [activatedStaffMember] = await this.db
-        .update(staffMembers)
-        .set({ isActive: true })
-        .where(
-          and(eq(staffMembers.id, id), eq(staffMembers.businessId, businessId)),
-        )
-        .returning();
+      return await this.db.transaction(async (tx) => {
+        const [business] = await tx
+          .select()
+          .from(businesses)
+          .where(eq(businesses.id, businessId))
+          .for('update');
 
-      return activatedStaffMember;
+        if (!business?.isActive) {
+          throw new InactiveBusinessError();
+        }
+
+        const [activatedStaffMember] = await tx
+          .update(staffMembers)
+          .set({ isActive: true })
+          .where(
+            and(eq(staffMembers.id, id), eq(staffMembers.businessId, businessId)),
+          )
+          .returning();
+
+        return activatedStaffMember;
+      });
     } catch (err) {
+      if (err instanceof InactiveBusinessError) {
+        throw err;
+      }
       throw mapDatabaseError(err);
     }
   }

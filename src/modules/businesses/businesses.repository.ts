@@ -89,15 +89,23 @@ export class BusinessesRepository {
   ): Promise<Business | undefined> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [deactivatedBusiness] = await tx
-          .update(businesses)
-          .set({ isActive: false })
+        // Every operation that can change staff availability locks the business
+        // row first, so concurrent business/staff status changes serialize.
+        const [business] = await tx
+          .select()
+          .from(businesses)
           .where(
             and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
           )
-          .returning();
+          .for('update');
 
-        if (!deactivatedBusiness) return undefined;
+        if (!business) return undefined;
+
+        const [deactivatedBusiness] = await tx
+          .update(businesses)
+          .set({ isActive: false })
+          .where(eq(businesses.id, businessId))
+          .returning();
 
         await tx
           .update(staffMembers)
@@ -114,17 +122,27 @@ export class BusinessesRepository {
   async activateBusiness(
     businessId: number,
     userId: number,
-  ): Promise<Business> {
+  ): Promise<Business | undefined> {
     try {
-      const [activatedBusiness] = await this.db
-        .update(businesses)
-        .set({ isActive: true })
-        .where(
-          and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
-        )
-        .returning();
+      return await this.db.transaction(async (tx) => {
+        const [business] = await tx
+          .select()
+          .from(businesses)
+          .where(
+            and(eq(businesses.id, businessId), eq(businesses.ownerId, userId)),
+          )
+          .for('update');
 
-      return activatedBusiness;
+        if (!business) return undefined;
+
+        const [activatedBusiness] = await tx
+          .update(businesses)
+          .set({ isActive: true })
+          .where(eq(businesses.id, businessId))
+          .returning();
+
+        return activatedBusiness;
+      });
     } catch (err) {
       throw mapDatabaseError(err);
     }
