@@ -19,12 +19,7 @@ export class UsersService {
   }
 
   async updateLoginStatus(id: number, provider: 'password' | 'google') {
-    const updateLastLogin = await this.userRepository.updateLoginStatus(
-      id,
-      provider,
-    );
-
-    return updateLastLogin;
+    return this.userRepository.updateLoginStatus(id, provider);
   }
 
   async findIdentityByEmail(

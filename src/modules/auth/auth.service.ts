@@ -58,8 +58,6 @@ export class AuthService {
       throw new BadRequestException('invalid credentials');
     }
 
-    await this.userService.updateLoginStatus(user.id, 'password');
-
     return user;
   }
 
@@ -70,10 +68,19 @@ export class AuthService {
       email: user.email,
     };
 
+    const accessToken = await this.generateToken(payload);
+
+    try {
+      await this.userService.updateLoginStatus(user.id, 'password');
+    } catch (error) {
+      this.logger.warn(
+        { err: error, userId: user.id, provider: 'password' },
+        'Could not update last login timestamp',
+      );
+    }
+
     this.logger.log({ userId: user.id }, 'User signed in');
-    return {
-      access_token: await this.generateToken(payload),
-    };
+    return { access_token: accessToken };
   }
 
   private async generateToken(payload: JwtPayload): Promise<string> {
