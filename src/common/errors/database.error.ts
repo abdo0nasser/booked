@@ -1,3 +1,8 @@
+import {
+  FOREIGN_KEY_CONSTRAINT_MESSAGES,
+  UNIQUE_CONSTRAINT_MESSAGES,
+} from './constraint-messages.js';
+
 export abstract class DomainError extends Error {
   abstract readonly code: string;
   constructor(
@@ -8,20 +13,6 @@ export abstract class DomainError extends Error {
     this.name = this.constructor.name;
   }
 }
-const UNIQUE_CONSTRAINT_MESSAGES: Record<string, string> = {
-  // IDX_USER_EMAIL_UNIQUE: 'Email already in use',
-  users_email_key: 'Email already in use',
-  users_username_key: 'Username already in use',
-  businesses_handle_key: 'Business with this handle already exists',
-};
-
-const FOREIGN_KEY_CONSTRAINT_MESSAGES: Record<string, string> = {
-  bookings_business_service_fk:
-    'Cannot delete a service with bookings; deactivate it instead',
-  bookings_service_id_services_id_fk:
-    'Cannot delete a service with bookings; deactivate it instead',
-};
-
 export class DatabaseError extends DomainError {
   readonly code = 'DATABASE_ERROR';
   public original?: any;
