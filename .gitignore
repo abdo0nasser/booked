@@ -30,3 +30,6 @@ Thumbs.db
 
 # Migrations
 src/database/migrations
+
+# Testing tools
+insomnia-booked.yaml

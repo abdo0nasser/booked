@@ -1,9 +1,17 @@
 import { faker } from '@faker-js/faker';
+import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { hashPassword } from '../utils/hashing.js';
 import { relations } from './schema/relations.js';
-import { authIdentities, businesses, staffMembers, users } from './schema/index.js';
+import {
+  authIdentities,
+  businesses,
+  services,
+  staffMembers,
+  staffServices,
+  users,
+} from './schema/index.js';
 
 const databaseUrl = process.env.DB_URL;
 if (!databaseUrl) {
@@ -19,7 +27,12 @@ const db = drizzle({ client: pool, relations });
 
 async function upsertUser(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
-  data: { firstName: string; lastName: string; username: string; email: string },
+  data: {
+    firstName: string;
+    lastName: string;
+    username: string;
+    email: string;
+  },
   passwordHash: string,
 ) {
   const [user] = await tx
@@ -101,6 +114,7 @@ async function seed() {
           target: businesses.handle,
           set: {
             name: `Seed Business ${index}`,
+            isActive: true,
             address: faker.location.streetAddress(),
             email: `seed-business-${index}@example.test`,
             phone: '+12025550123',
@@ -115,7 +129,9 @@ async function seed() {
     }
 
     let staffCount = 0;
+    const businessStaff = new Map<number, number[]>();
     for (const [businessIndex, business] of seededBusinesses.entries()) {
+      const memberIds: number[] = [];
       for (const [staffIndex, user] of staffUsers.entries()) {
         // Distribute staff across businesses while giving each business members.
         if (staffIndex % seededBusinesses.length !== businessIndex) continue;
@@ -129,16 +145,91 @@ async function seed() {
           })
           .onConflictDoUpdate({
             target: [staffMembers.businessId, staffMembers.userId],
-            set: { displayName: `${user.firstName} ${user.lastName}` },
+            set: {
+              displayName: `${user.firstName} ${user.lastName}`,
+              isActive: true,
+            },
           });
+        const [member] = await tx.query.staffMembers.findMany({
+          where: { businessId: business.id, userId: user.id },
+          limit: 1,
+        });
+        if (member) memberIds.push(member.id);
         staffCount++;
+      }
+      businessStaff.set(business.id, memberIds);
+    }
+
+    let serviceCount = 0;
+    let assignmentCount = 0;
+    const serviceFixtures = [
+      { name: 'Seeded Consultation', durationInMinutes: 30, price: 2500 },
+      { name: 'Seeded Standard Service', durationInMinutes: 60, price: 5000 },
+      { name: 'Seeded Premium Service', durationInMinutes: 90, price: 8500 },
+    ];
+
+    for (const business of seededBusinesses) {
+      const memberIds = businessStaff.get(business.id) ?? [];
+      for (const fixture of serviceFixtures) {
+        const [existing] = await tx
+          .select()
+          .from(services)
+          .where(
+            and(
+              eq(services.businessId, business.id),
+              eq(services.name, fixture.name),
+            ),
+          )
+          .limit(1);
+
+        const service = existing
+          ? (
+              await tx
+                .update(services)
+                .set({
+                  description: `${fixture.name} for local development`,
+                  durationInMinutes: fixture.durationInMinutes,
+                  price: fixture.price,
+                  isActive: true,
+                })
+                .where(eq(services.id, existing.id))
+                .returning()
+            )[0]
+          : (
+              await tx
+                .insert(services)
+                .values({
+                  businessId: business.id,
+                  name: fixture.name,
+                  description: `${fixture.name} for local development`,
+                  durationInMinutes: fixture.durationInMinutes,
+                  price: fixture.price,
+                })
+                .returning()
+            )[0];
+
+        serviceCount++;
+        for (const staffId of memberIds) {
+          await tx
+            .insert(staffServices)
+            .values({ businessId: business.id, staffId, serviceId: service.id })
+            .onConflictDoNothing();
+          assignmentCount++;
+        }
       }
     }
 
     console.log('Seed complete (local-development).');
     console.log(`Owner login: seed-owner@example.test / ${seedPassword}`);
-    console.log(`Businesses: ${seededBusinesses.length}; staff memberships: ${staffCount}`);
-    console.log('Staff logins: seed-staff-1@example.test through seed-staff-4@example.test');
+    console.log(
+      `Businesses: ${seededBusinesses.length}; staff memberships: ${staffCount}`,
+    );
+    console.log(
+      `Services: ${serviceCount}; staff-service assignments: ${assignmentCount}`,
+    );
+    console.log(
+      'Staff logins: seed-staff-1@example.test through seed-staff-4@example.test',
+    );
   });
 }
 

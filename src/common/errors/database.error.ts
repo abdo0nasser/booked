@@ -15,6 +15,13 @@ const UNIQUE_CONSTRAINT_MESSAGES: Record<string, string> = {
   businesses_handle_key: 'Business with this handle already exists',
 };
 
+const FOREIGN_KEY_CONSTRAINT_MESSAGES: Record<string, string> = {
+  bookings_business_service_fk:
+    'Cannot delete a service with bookings; deactivate it instead',
+  bookings_service_id_services_id_fk:
+    'Cannot delete a service with bookings; deactivate it instead',
+};
+
 export class DatabaseError extends DomainError {
   readonly code = 'DATABASE_ERROR';
   public original?: any;
@@ -51,6 +58,7 @@ export class ForeignKeyViolationError extends DomainError {
 
 export function mapDatabaseError(err: any): DomainError {
   if (!err) return new DatabaseError('Unknown database error');
+  if (err instanceof DomainError) return err;
   const pgError = err.cause ?? err; // unwrap DrizzleQueryError to get the real Postgres error
   const code = String(pgError.code ?? '').trim();
   if (code === '23505') {
@@ -61,7 +69,13 @@ export function mapDatabaseError(err: any): DomainError {
       UNIQUE_CONSTRAINT_MESSAGES[constraint] ?? 'Unique constraint violation';
     return new UniqueConstraintError(message, err);
   } else if (code === '23503') {
-    return new ForeignKeyViolationError('Foreign key violation', err);
+    const constraint = String(
+      pgError.constraint ?? pgError.constraint_name ?? '',
+    ).trim();
+    const message =
+      FOREIGN_KEY_CONSTRAINT_MESSAGES[constraint] ??
+      'Cannot delete this resource because it is still referenced';
+    return new ForeignKeyViolationError(message, err);
   }
 
   return new DatabaseError('Database error', err);

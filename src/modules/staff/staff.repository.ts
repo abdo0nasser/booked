@@ -8,14 +8,8 @@ import {
 } from '../../database/schema/staff-members.schema.js';
 import { businesses } from '../../database/schema/businesses.schema.js';
 import { mapDatabaseError } from '../../common/errors/database.error.js';
+import { InactiveBusinessError } from '../../common/errors/inactive-business.error.js';
 import { and, eq } from 'drizzle-orm';
-
-export class InactiveBusinessError extends Error {
-  constructor() {
-    super('Cannot modify active staff for an inactive business');
-    this.name = InactiveBusinessError.name;
-  }
-}
 
 @Injectable()
 export class StaffRepository {
@@ -31,7 +25,9 @@ export class StaffRepository {
           .for('update');
 
         if (!business?.isActive) {
-          throw new InactiveBusinessError();
+          throw new InactiveBusinessError(
+            'Cannot add staff to an inactive business',
+          );
         }
 
         const [addedStaffMember] = await tx
@@ -101,7 +97,9 @@ export class StaffRepository {
           .for('update');
 
         if (!business?.isActive) {
-          throw new InactiveBusinessError();
+          throw new InactiveBusinessError(
+            'Cannot activate staff while the business is inactive',
+          );
         }
 
         const [activatedStaffMember] = await tx

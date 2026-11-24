@@ -7,6 +7,7 @@ import {
   NewBusiness,
 } from '../../database/schema/businesses.schema.js';
 import { staffMembers } from '../../database/schema/staff-members.schema.js';
+import { services } from '../../database/schema/services.schema.js';
 import { and, eq } from 'drizzle-orm';
 import { mapDatabaseError } from '../../common/errors/database.error.js';
 import { PaginationDto } from '../../common/pagination.dto.js';
@@ -111,6 +112,11 @@ export class BusinessesRepository {
           .update(staffMembers)
           .set({ isActive: false })
           .where(eq(staffMembers.businessId, businessId));
+
+        await tx
+          .update(services)
+          .set({ isActive: false })
+          .where(eq(services.businessId, businessId));
 
         return deactivatedBusiness;
       });

@@ -1,12 +1,10 @@
 import {
-  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { StaffRepository } from './staff.repository.js';
-import { InactiveBusinessError } from './staff.repository.js';
 import { JwtPayload } from '../../common/interfaces/jwt-payload.js';
 import { CreateStaffMemberDto } from './dto/create-staff-member.dto.js';
 import { UpdateStaffMemberDto } from './dto/update-staff-member.dto.js';
@@ -27,23 +25,12 @@ export class StaffService {
     user: JwtPayload,
     data: CreateStaffMemberDto,
   ) {
-    const business = await this.assertOwner(businessId, user);
-    if (!business.isActive) {
-      throw new ConflictException('Cannot add staff to an inactive business');
-    }
+    await this.assertOwner(businessId, user);
 
-    let addedStaffMember;
-    try {
-      addedStaffMember = await this.staffRepository.addStaffMember({
-        ...data,
-        businessId,
-      });
-    } catch (error) {
-      if (error instanceof InactiveBusinessError) {
-        throw new ConflictException('Cannot add staff to an inactive business');
-      }
-      throw error;
-    }
+    const addedStaffMember = await this.staffRepository.addStaffMember({
+      ...data,
+      businessId,
+    });
 
     this.logger.log(
       { staffMemberId: addedStaffMember.id, businessId },
@@ -116,30 +103,14 @@ export class StaffService {
     user: JwtPayload,
   ) {
     const member = await this.assertStaffInBusiness(staffId, businessId);
-    const business = await this.assertOwner(businessId, user);
-
-    if (!business.isActive) {
-      throw new ConflictException(
-        'Cannot activate staff while the business is inactive',
-      );
-    }
+    await this.assertOwner(businessId, user);
 
     if (member.isActive === true) return member;
 
-    let activatedStaffMember;
-    try {
-      activatedStaffMember = await this.staffRepository.activateStaffMember(
-        staffId,
-        businessId,
-      );
-    } catch (error) {
-      if (error instanceof InactiveBusinessError) {
-        throw new ConflictException(
-          'Cannot activate staff while the business is inactive',
-        );
-      }
-      throw error;
-    }
+    const activatedStaffMember = await this.staffRepository.activateStaffMember(
+      staffId,
+      businessId,
+    );
 
     this.logger.log(
       {
