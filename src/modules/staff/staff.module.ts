@@ -8,5 +8,6 @@ import { BusinessesModule } from '../businesses/businesses.module.js';
   imports: [BusinessesModule],
   controllers: [StaffController],
   providers: [StaffService, StaffRepository],
+  exports: [StaffService],
 })
 export class StaffModule {}

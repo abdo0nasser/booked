@@ -31,6 +31,14 @@ export class UniqueConstraintError extends DomainError {
   }
 }
 
+export class ConflictError extends DomainError {
+  readonly code = 'RESOURCE_CONFLICT';
+  constructor(message = 'Resource conflict', original?: any) {
+    super(message, original);
+    this.name = 'ConflictError';
+  }
+}
+
 export class NotFoundError extends DomainError {
   readonly code = 'RESOURCE_NOT_FOUND';
   constructor(message = 'Entity not found', original?: any) {
@@ -75,6 +83,7 @@ export function mapDatabaseError(err: any): DomainError {
 export default {
   DatabaseError,
   UniqueConstraintError,
+  ConflictError,
   NotFoundError,
   mapDatabaseError,
 };

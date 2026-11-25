@@ -11,7 +11,7 @@ import { users } from './users.schema.js';
 import { businesses } from './businesses.schema.js';
 
 export const staffMembers = pgTable(
-  'staff-members',
+  'staff_members',
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     businessId: integer('business_id')

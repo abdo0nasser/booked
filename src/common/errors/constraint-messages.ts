@@ -51,4 +51,6 @@ export const UNIQUE_CONSTRAINT_MESSAGES: Record<string, string> = {
     'Time off is already recorded for this staff member on this date',
   users_email_key: 'Email already in use',
   users_username_key: 'Username already in use',
+  services_business_id_name_unique:
+    'Service with the same name already in use for this business',
 };
