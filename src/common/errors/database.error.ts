@@ -1,4 +1,5 @@
 import {
+  CHECK_CONSTRAINT_MESSAGES,
   FOREIGN_KEY_CONSTRAINT_MESSAGES,
   UNIQUE_CONSTRAINT_MESSAGES,
 } from './constraint-messages.js';
@@ -51,7 +52,23 @@ export class ForeignKeyViolationError extends DomainError {
   readonly code = 'FOREIGN_KEY_VIOLATION';
   constructor(message = 'Foreign key violation', original?: any) {
     super(message, original);
-    this.name = 'ForeignKeyViolation';
+    this.name = 'ForeignKeyViolationError';
+  }
+}
+
+export class CheckConstraintError extends DomainError {
+  readonly code = 'VALIDATION_ERROR';
+  constructor(message = 'Value violates a database constraint', original?: any) {
+    super(message, original);
+    this.name = 'CheckConstraintError';
+  }
+}
+
+export class NotNullViolationError extends DomainError {
+  readonly code = 'VALIDATION_ERROR';
+  constructor(message = 'Required field is missing', original?: any) {
+    super(message, original);
+    this.name = 'NotNullViolationError';
   }
 }
 
@@ -75,6 +92,20 @@ export function mapDatabaseError(err: any): DomainError {
       FOREIGN_KEY_CONSTRAINT_MESSAGES[constraint] ??
       'Cannot delete this resource because it is still referenced';
     return new ForeignKeyViolationError(message, err);
+  } else if (code === '23514') {
+    const constraint = String(
+      pgError.constraint ?? pgError.constraint_name ?? '',
+    ).trim();
+    const message =
+      CHECK_CONSTRAINT_MESSAGES[constraint] ??
+      'Value violates a database constraint';
+    return new CheckConstraintError(message, err);
+  } else if (code === '23502') {
+    const column = String(pgError.column ?? '').trim();
+    const message = column
+      ? `Required field "${column}" is missing`
+      : 'Required field is missing';
+    return new NotNullViolationError(message, err);
   }
 
   return new DatabaseError('Database error', err);
@@ -85,5 +116,8 @@ export default {
   UniqueConstraintError,
   ConflictError,
   NotFoundError,
+  ForeignKeyViolationError,
+  CheckConstraintError,
+  NotNullViolationError,
   mapDatabaseError,
 };

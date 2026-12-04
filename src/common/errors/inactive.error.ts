@@ -7,3 +7,11 @@ export class InactiveBusinessError extends DomainError {
     super(message);
   }
 }
+
+export class InactiveStaffError extends DomainError {
+  readonly code = 'INACTIVE_STAFF';
+
+  constructor(message: string) {
+    super(message);
+  }
+}

@@ -18,6 +18,7 @@ import { AppLoggerModule } from './modules/app-logger/app-logger.module.js';
 import { CachingModule } from './modules/cache/cache.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
 import { ServicesModule } from './modules/services/services.module.js';
+import { StaffAvailabilityModule } from './modules/staff-availability/staff-availability.module.js';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { ServicesModule } from './modules/services/services.module.js';
     BusinessesModule,
     StaffModule,
     ServicesModule,
+    StaffAvailabilityModule,
   ],
   controllers: [AppController],
   providers: [

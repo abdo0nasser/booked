@@ -116,12 +116,21 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.staffMembers.id,
       optional: false,
     }),
+    timeOff: r.many.timeOff({
+      from: [r.workingHours.staffId, r.workingHours.id],
+      to: [r.timeOff.staffId, r.timeOff.workingHoursId],
+    }),
   },
   timeOff: {
     staff: r.one.staffMembers({
       from: r.timeOff.staffId,
       to: r.staffMembers.id,
       optional: false,
+    }),
+    workingHours: r.one.workingHours({
+      from: [r.timeOff.staffId, r.timeOff.workingHoursId],
+      to: [r.workingHours.staffId, r.workingHours.id],
+      optional: true,
     }),
   },
   bookings: {
