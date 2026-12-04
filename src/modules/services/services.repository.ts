@@ -6,7 +6,7 @@ import {
   ConflictError,
   mapDatabaseError,
 } from '../../common/errors/database.error.js';
-import { InactiveBusinessError } from '../../common/errors/inactive-business.error.js';
+import { InactiveBusinessError } from '../../common/errors/inactive.error.js';
 import { businesses } from '../../database/schema/businesses.schema.js';
 import {
   services,

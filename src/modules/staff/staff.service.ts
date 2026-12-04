@@ -143,7 +143,6 @@ export class StaffService {
       staffId,
       businessId,
     );
-
     if (!staffMember) throw new NotFoundException('No staff member found');
     return staffMember;
   }
@@ -174,9 +173,11 @@ export class StaffService {
       staffId,
       businessId,
     );
-    if (!staff || staff.businessId !== businessId) {
+
+    if (!staff) {
       throw new NotFoundException('Staff member not found');
     }
+
     return staff;
   }
 }

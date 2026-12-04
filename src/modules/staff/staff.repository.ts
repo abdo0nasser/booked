@@ -8,7 +8,7 @@ import {
 } from '../../database/schema/staff-members.schema.js';
 import { businesses } from '../../database/schema/businesses.schema.js';
 import { mapDatabaseError } from '../../common/errors/database.error.js';
-import { InactiveBusinessError } from '../../common/errors/inactive-business.error.js';
+import { InactiveBusinessError } from '../../common/errors/inactive.error.js';
 import { and, eq } from 'drizzle-orm';
 
 @Injectable()
@@ -106,7 +106,10 @@ export class StaffRepository {
           .update(staffMembers)
           .set({ isActive: true })
           .where(
-            and(eq(staffMembers.id, id), eq(staffMembers.businessId, businessId)),
+            and(
+              eq(staffMembers.id, id),
+              eq(staffMembers.businessId, businessId),
+            ),
           )
           .returning();
 

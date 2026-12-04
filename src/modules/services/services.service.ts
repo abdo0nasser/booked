@@ -30,7 +30,6 @@ export class ServicesService {
     dto: UpdateServiceDto,
   ) {
     await this.assertOwner(businessId, user);
-    await this.requireService(businessId, serviceId);
     if (Object.keys(dto).length === 0)
       return this.requireService(businessId, serviceId);
     const updated = await this.servicesRepository.update(
