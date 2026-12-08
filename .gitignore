@@ -33,3 +33,6 @@ src/database/migrations
 
 # Testing tools
 insomnia-*
+
+# AI Tooling
+docs/*
