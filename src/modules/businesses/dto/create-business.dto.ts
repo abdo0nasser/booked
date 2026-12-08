@@ -1,5 +1,6 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { isValidIanaZone } from '../../../common/timezone.js';
 
 export const createBusinessSchema = z.object({
   name: z.string().trim().min(2).max(256),
@@ -8,6 +9,12 @@ export const createBusinessSchema = z.object({
   phone: z.e164('not a valid phone number'),
   description: z.string().trim().min(2).max(512).optional(),
   cancellationNoticeInMinutes: z.int().positive().max(15000),
+  timezone: z
+    .string()
+    .trim()
+    .max(64)
+    .refine(isValidIanaZone, 'Invalid IANA timezone')
+    .optional(),
   handle: z
     .string()
     .trim()

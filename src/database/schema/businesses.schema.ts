@@ -29,6 +29,9 @@ export const businesses = pgTable(
       .notNull()
       .references(() => users.id),
     createdAt: timestamp('created_at').notNull().defaultNow(),
+    timezone: varchar('timezone', { length: 64 })
+      .notNull()
+      .default('Africa/Cairo'),
     updatedAt: timestamp('updated_at')
       .notNull()
       .defaultNow()
