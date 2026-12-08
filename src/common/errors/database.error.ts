@@ -48,6 +48,14 @@ export class NotFoundError extends DomainError {
   }
 }
 
+export class ValidationError extends DomainError {
+  readonly code = 'VALIDATION_ERROR';
+  constructor(message = 'Invalid value', original?: any) {
+    super(message, original);
+    this.name = 'ValidationError';
+  }
+}
+
 export class ForeignKeyViolationError extends DomainError {
   readonly code = 'FOREIGN_KEY_VIOLATION';
   constructor(message = 'Foreign key violation', original?: any) {
@@ -116,6 +124,7 @@ export default {
   UniqueConstraintError,
   ConflictError,
   NotFoundError,
+  ValidationError,
   ForeignKeyViolationError,
   CheckConstraintError,
   NotNullViolationError,

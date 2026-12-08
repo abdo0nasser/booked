@@ -1,7 +1,78 @@
-import { Controller } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+} from '@nestjs/common';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator.js';
+import type { JwtPayload } from '../../../common/interfaces/jwt-payload.js';
 import { TimeOffService } from './time-off.service.js';
+import { CreateOrUpdateTimeOffDto } from './dto/create-time-off.dto.js';
 
 @Controller('businesses/:businessId/staff/:staffId/time-off')
 export class TimeOffController {
   constructor(private readonly timeOffService: TimeOffService) {}
+
+  @Post()
+  create(
+    @Param('businessId', ParseIntPipe) businessId: number,
+    @Param('staffId', ParseIntPipe) staffId: number,
+    @Body() createTimeOffDto: CreateOrUpdateTimeOffDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.timeOffService.create(
+      businessId,
+      staffId,
+      user,
+      createTimeOffDto,
+    );
+  }
+
+  @Get()
+  getByStaffId(
+    @Param('businessId', ParseIntPipe) businessId: number,
+    @Param('staffId', ParseIntPipe) staffId: number,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.timeOffService.getByStaffId(businessId, staffId, user);
+  }
+
+  @Put(':id')
+  update(
+    @Param('businessId', ParseIntPipe) businessId: number,
+    @Param('staffId', ParseIntPipe) staffId: number,
+    @Body() updateTimeOffDto: CreateOrUpdateTimeOffDto,
+    @Param('id', ParseIntPipe) timeOffId: number,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.timeOffService.update(
+      businessId,
+      staffId,
+      user,
+      timeOffId,
+      updateTimeOffDto,
+    );
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  delete(
+    @Param('businessId', ParseIntPipe) businessId: number,
+    @Param('staffId', ParseIntPipe) staffId: number,
+    @Param('id', ParseIntPipe) timeOffId: number,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.timeOffService.delete(
+      businessId,
+      staffId,
+      user,
+      timeOffId,
+    );
+  }
 }

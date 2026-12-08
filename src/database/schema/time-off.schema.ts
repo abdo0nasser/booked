@@ -24,14 +24,14 @@ export const timeOff = pgTable(
     staffId: integer('staff_id')
       .notNull()
       .references(() => staffMembers.id),
-    // Nullable: whole-session time off points at the selected working-hours
-    // row; custom intervals leave this null.
-    workingHoursId: integer('working_hours_id'),
+    // Every time-off record is derived from one of the staff member's
+    // working-hours sessions.
+    workingHoursId: integer('working_hours_id').notNull(),
     reason: timeOffReasonEnum().default('vacation').notNull(),
-    // Concrete local interval. A full-day absence is
-    // [date 00:00, next date 00:00).
-    startsAt: timestamp('starts_at').notNull(),
-    endsAt: timestamp('ends_at').notNull(),
+    // Concrete UTC interval derived from the business-local date and the
+    // working-hours session.
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [

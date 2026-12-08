@@ -130,7 +130,7 @@ export const relations = defineRelations(schema, (r) => ({
     workingHours: r.one.workingHours({
       from: [r.timeOff.staffId, r.timeOff.workingHoursId],
       to: [r.workingHours.staffId, r.workingHours.id],
-      optional: true,
+      optional: false,
     }),
   },
   bookings: {
