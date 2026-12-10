@@ -9,12 +9,14 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
 import { StaffService } from './staff.service.js';
 import { CreateStaffMemberDto } from './dto/create-staff-member.dto.js';
 import { UpdateStaffMemberDto } from './dto/update-staff-member.dto.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { type JwtPayload } from '../../common/interfaces/jwt-payload.js';
+import { NonEmptyBodyGuard } from '../../common/guards/non-empty-body.guard.js';
 
 @Controller('businesses/:businessId/staff')
 export class StaffController {
@@ -63,6 +65,7 @@ export class StaffController {
   }
 
   @Patch(':staffId')
+  @UseGuards(NonEmptyBodyGuard)
   async updateStaffMember(
     @Param('staffId', ParseIntPipe) staffId: number,
     @Param('businessId', ParseIntPipe) businessId: number,

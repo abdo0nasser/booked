@@ -10,10 +10,12 @@ import {
   Patch,
   Post,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
+import { NonEmptyBodyGuard } from '../../common/guards/non-empty-body.guard.js';
 import type { JwtPayload } from '../../common/interfaces/jwt-payload.js';
 import { CreateServiceDto } from './dto/create-service.dto.js';
 import { UpdateServiceDto } from './dto/update-service.dto.js';
@@ -57,6 +59,7 @@ export class ServicesController {
   }
 
   @Patch(':serviceId')
+  @UseGuards(NonEmptyBodyGuard)
   update(
     @Param('businessId', ParseIntPipe) businessId: number,
     @Param('serviceId', ParseIntPipe) serviceId: number,

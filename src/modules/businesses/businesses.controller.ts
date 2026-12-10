@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { CreateBusinessDto } from './dto/create-business.dto.js';
 import { UpdateBusinessDto } from './dto/update-business.dto.js';
@@ -18,6 +19,7 @@ import { BusinessesService } from './businesses.service.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { type JwtPayload } from '../../common/interfaces/jwt-payload.js';
 import { Public } from '../../common/decorators/public.decorator.js';
+import { NonEmptyBodyGuard } from '../../common/guards/non-empty-body.guard.js';
 
 @Controller('businesses')
 export class BusinessesController {
@@ -36,6 +38,7 @@ export class BusinessesController {
   }
 
   @Patch(':id')
+  @UseGuards(NonEmptyBodyGuard)
   async updateBusiness(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateBusinessDto: UpdateBusinessDto,
