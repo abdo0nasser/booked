@@ -26,7 +26,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
       parsed.data.password,
     );
     if (!user) {
-      throw new UnauthorizedException('Invalid Credentials');
+      throw new UnauthorizedException('Invalid credentials');
     }
     return user;
   }

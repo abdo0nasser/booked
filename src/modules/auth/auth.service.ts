@@ -1,8 +1,8 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { UsersService } from '../users/user.service.js';
 import { SignupDto } from './dto/signup.dto.js';
@@ -55,7 +55,7 @@ export class AuthService {
     const isValidPassword = await verifyPassword(String(storedHash), password);
     if (!isValidPassword || !user) {
       this.logger.warn({ userId: user.id }, 'Signin failed: wrong password');
-      throw new BadRequestException('invalid credentials');
+      throw new UnauthorizedException('Invalid credentials');
     }
 
     return user;
