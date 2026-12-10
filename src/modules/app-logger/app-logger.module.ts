@@ -9,7 +9,7 @@ import { LoggerModule } from 'nestjs-pino';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const isProduction = config.get('app.env ') === 'production';
+        const isProduction = config.get('app.env') === 'production';
         return {
           pinoHttp: {
             assignResponse: true,
