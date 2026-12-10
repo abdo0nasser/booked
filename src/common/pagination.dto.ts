@@ -2,7 +2,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
 export const paginationSchema = z
-  .object({
+  .strictObject({
     page: z.coerce.number().int().positive().max(1000).default(1),
     limit: z.coerce.number().int().positive().max(100).default(10),
   })

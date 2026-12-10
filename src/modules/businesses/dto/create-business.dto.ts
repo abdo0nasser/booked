@@ -2,7 +2,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { isValidIanaZone } from '../../../common/timezone.js';
 
-export const createBusinessSchema = z.object({
+export const createBusinessSchema = z.strictObject({
   name: z.string().trim().min(2).max(256),
   address: z.string().trim().min(2).max(256),
   email: z.string().trim().toLowerCase().pipe(z.email().max(255)),

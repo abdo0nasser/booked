@@ -2,7 +2,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { isCalendarDate } from '../time-off-interval.js';
 
-export const timeOffSchema = z.object({
+export const timeOffSchema = z.strictObject({
   workingHoursId: z.coerce.number().int().positive(),
   date: z
     .string()

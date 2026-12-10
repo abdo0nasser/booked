@@ -1,7 +1,7 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
-const updateStaffMemberSchema = z.object({
+const updateStaffMemberSchema = z.strictObject({
   displayName: z.string().trim().min(2).max(256).optional(),
 });
 
