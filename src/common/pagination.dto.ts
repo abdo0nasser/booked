@@ -3,8 +3,8 @@ import { z } from 'zod';
 
 export const paginationSchema = z
   .strictObject({
-    page: z.coerce.number().int().positive().max(1000).default(1),
-    limit: z.coerce.number().int().positive().max(100).default(10),
+    page: z.coerce.number().int().min(1).max(1000).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(10),
   })
   .transform(({ page, limit }) => ({
     page,
