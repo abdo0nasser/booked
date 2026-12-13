@@ -39,17 +39,10 @@ export class CachingModule implements OnModuleDestroy {
   private readonly logger = new Logger('Cache');
 
   constructor(@Inject(CACHE_MANAGER) private readonly cache: Cache) {
-    // cache-manager swallows store errors and reports them here
+    // cache-manager swallows get errors and reports them here. set/del/mdel
+    // reject instead, so CacheService logs those in its catch blocks.
     this.cache.on('get', ({ key, error }) => {
       if (error) this.logger.warn({ err: error, key }, 'Cache read failed');
-    });
-
-    this.cache.on('set', ({ key, error }) => {
-      if (error) this.logger.warn({ err: error, key }, 'Cache write failed');
-    });
-
-    this.cache.on('del', ({ key, error }) => {
-      if (error) this.logger.warn({ err: error, key }, 'Cache delete failed');
     });
   }
 
