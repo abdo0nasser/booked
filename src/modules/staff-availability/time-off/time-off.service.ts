@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { TimeOffRepository } from './time-off.repository.js';
 import { CreateOrUpdateTimeOffDto } from './dto/create-time-off.dto.js';
 import { BusinessesService } from '../../businesses/businesses.service.js';
@@ -9,6 +9,8 @@ import { JwtPayload } from '../../../common/interfaces/jwt-payload.js';
 
 @Injectable()
 export class TimeOffService {
+  private readonly logger = new Logger(TimeOffService.name);
+
   constructor(
     private readonly timeOffRepository: TimeOffRepository,
     private readonly businessService: BusinessesService,
@@ -26,11 +28,27 @@ export class TimeOffService {
 
     this.assertCanManage(business, staff, user);
 
-    return this.timeOffRepository.createTimeOff(businessId, staffId, {
-      workingHoursId: createTimeOffDto.workingHoursId,
-      date: createTimeOffDto.date,
-      reason: createTimeOffDto.reason,
-    });
+    const created = await this.timeOffRepository.createTimeOff(
+      businessId,
+      staffId,
+      {
+        workingHoursId: createTimeOffDto.workingHoursId,
+        date: createTimeOffDto.date,
+        reason: createTimeOffDto.reason,
+      },
+    );
+
+    this.logger.log(
+      {
+        actorId: user.sub,
+        businessId,
+        staffId,
+        timeOffId: created.id,
+      },
+      'Time off created',
+    );
+
+    return created;
   }
 
   async getByStaffId(
@@ -58,11 +76,23 @@ export class TimeOffService {
 
     this.assertCanManage(business, staff, user);
 
-    return this.timeOffRepository.updateTimeOff(businessId, staffId, timeOffId, {
-      workingHoursId: updateTimeOffDto.workingHoursId,
-      date: updateTimeOffDto.date,
-      reason: updateTimeOffDto.reason,
-    });
+    const updated = await this.timeOffRepository.updateTimeOff(
+      businessId,
+      staffId,
+      timeOffId,
+      {
+        workingHoursId: updateTimeOffDto.workingHoursId,
+        date: updateTimeOffDto.date,
+        reason: updateTimeOffDto.reason,
+      },
+    );
+
+    this.logger.log(
+      { actorId: user.sub, businessId, staffId, timeOffId },
+      'Time off updated',
+    );
+
+    return updated;
   }
 
   async delete(
@@ -76,7 +106,17 @@ export class TimeOffService {
 
     this.assertCanManage(business, staff, user);
 
-    return this.timeOffRepository.deleteTimeOff(staffId, timeOffId);
+    const deleted = await this.timeOffRepository.deleteTimeOff(
+      staffId,
+      timeOffId,
+    );
+
+    this.logger.log(
+      { actorId: user.sub, businessId, staffId, timeOffId },
+      'Time off deleted',
+    );
+
+    return deleted;
   }
 
   private assertCanManage(
