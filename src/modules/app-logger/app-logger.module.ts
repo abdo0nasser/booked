@@ -10,10 +10,14 @@ import { LoggerModule } from 'nestjs-pino';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const isProduction = config.get('app.env') === 'production';
+        const configuredLevel = config.get<
+          'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent'
+        >('log.level');
+        const level = configuredLevel ?? (isProduction ? 'info' : 'debug');
         return {
           pinoHttp: {
             assignResponse: true,
-            level: isProduction ? 'info' : 'debug',
+            level,
             genReqId: (req) => req.headers['x-request-id'] || randomUUID(),
 
             serializers: {

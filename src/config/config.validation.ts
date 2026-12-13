@@ -10,5 +10,5 @@ export default z.object({
   REDIS_URL: z.string(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-    .default('info'),
+    .optional(),
 });
