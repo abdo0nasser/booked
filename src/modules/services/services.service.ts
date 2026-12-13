@@ -1,6 +1,7 @@
 import {
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { BusinessesService } from '../businesses/businesses.service.js';
@@ -12,6 +13,8 @@ import type { UpdateServiceDto } from './dto/update-service.dto.js';
 
 @Injectable()
 export class ServicesService {
+  private readonly logger = new Logger(ServicesService.name);
+
   constructor(
     private readonly servicesRepository: ServicesRepository,
     private readonly businessesService: BusinessesService,
@@ -20,7 +23,14 @@ export class ServicesService {
 
   async create(businessId: number, user: JwtPayload, dto: CreateServiceDto) {
     await this.assertOwner(businessId, user);
-    return this.servicesRepository.create(businessId, dto);
+    const created = await this.servicesRepository.create(businessId, dto);
+
+    this.logger.log(
+      { actorId: user.sub, businessId, serviceId: created.id },
+      'Service created',
+    );
+
+    return created;
   }
 
   async update(
@@ -38,6 +48,17 @@ export class ServicesService {
       dto,
     );
     if (!updated) throw new NotFoundException('Service not found');
+
+    this.logger.log(
+      {
+        actorId: user.sub,
+        businessId,
+        serviceId,
+        fields: Object.keys(dto),
+      },
+      'Service updated',
+    );
+
     return updated;
   }
 
@@ -49,6 +70,12 @@ export class ServicesService {
       true,
     );
     if (!service) throw new NotFoundException('Service not found');
+
+    this.logger.log(
+      { actorId: user.sub, businessId, serviceId },
+      'Service activated',
+    );
+
     return service;
   }
 
@@ -60,6 +87,12 @@ export class ServicesService {
       false,
     );
     if (!service) throw new NotFoundException('Service not found');
+
+    this.logger.log(
+      { actorId: user.sub, businessId, serviceId },
+      'Service deactivated',
+    );
+
     return service;
   }
 
@@ -67,6 +100,11 @@ export class ServicesService {
     await this.assertOwner(businessId, user);
     const deleted = await this.servicesRepository.delete(businessId, serviceId);
     if (!deleted) throw new NotFoundException('Service not found');
+
+    this.logger.log(
+      { actorId: user.sub, businessId, serviceId },
+      'Service deleted',
+    );
   }
 
   async get(businessId: number, serviceId: number) {
@@ -116,6 +154,14 @@ export class ServicesService {
       throw new NotFoundException(
         'Staff member or service not found in this business',
       );
+
+    if (result.created) {
+      this.logger.log(
+        { actorId: user.sub, businessId, staffId, serviceId },
+        'Service assigned to staff',
+      );
+    }
+
     return result;
   }
 
@@ -132,6 +178,11 @@ export class ServicesService {
       serviceId,
     );
     if (!deleted) throw new NotFoundException('Service assignment not found');
+
+    this.logger.log(
+      { actorId: user.sub, businessId, staffId, serviceId },
+      'Service unassigned from staff',
+    );
   }
 
   private async assertOwner(businessId: number, user: JwtPayload) {
