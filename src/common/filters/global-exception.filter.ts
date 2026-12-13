@@ -26,12 +26,17 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const { status, code, message, details, logLevel } =
       this.normalizeException(exception);
 
-    // 4xx are already in the request log; only server errors need detail here
+    // 4xx are already in the request log; log security denials explicitly
     if (logLevel === 'error') {
       this.logger.error(
         { err: exception, code, status, path: request.url },
         'Request failed',
       );
+    } else if (
+      status === HttpStatus.FORBIDDEN ||
+      status === HttpStatus.TOO_MANY_REQUESTS
+    ) {
+      this.logger.warn({ code, status, path: request.url }, 'Request denied');
     }
 
     return response.status(status).json({
