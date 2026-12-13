@@ -88,7 +88,13 @@ export class TimeOffService {
     );
 
     this.logger.log(
-      { actorId: user.sub, businessId, staffId, timeOffId },
+      {
+        actorId: user.sub,
+        businessId,
+        staffId,
+        timeOffId,
+        fields: Object.keys(updateTimeOffDto),
+      },
       'Time off updated',
     );
 

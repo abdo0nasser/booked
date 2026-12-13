@@ -95,7 +95,13 @@ export class WorkingHoursService {
     );
 
     this.logger.log(
-      { actorId: user.sub, businessId, staffId, workingHoursId },
+      {
+        actorId: user.sub,
+        businessId,
+        staffId,
+        workingHoursId,
+        fields: Object.keys(updateWorkingHoursDto),
+      },
       'Working hours updated',
     );
 
