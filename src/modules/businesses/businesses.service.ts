@@ -96,7 +96,8 @@ export class BusinessesService {
   }
 
   async deactivateBusiness(id: number, user: JwtPayload) {
-    await this.assertBusinessOwner(id, user);
+    const business = await this.assertBusinessOwner(id, user);
+    if (!business.isActive) return business;
 
     const deactivatedBusiness =
       await this.businessesRepository.deactivateBusiness(id, user.sub);
