@@ -39,7 +39,7 @@ export class BusinessesService {
       await this.businessesRepository.createBusiness(businessData);
 
     this.logger.log(
-      { businessId: createdBusiness.id, ownerId: user.sub },
+      { actorId: user.sub, businessId: createdBusiness.id },
       'Business created',
     );
 
@@ -55,7 +55,10 @@ export class BusinessesService {
       throw new ForbiddenException('Only the owner can delete this business');
 
     await this.businessesRepository.deleteBusinessById(id, user.sub);
-    this.logger.log({ businessId: id, ownerId: user.sub }, 'Business deleted');
+    this.logger.log(
+      { actorId: user.sub, businessId: id },
+      'Business deleted',
+    );
   }
 
   async updateBusiness(
@@ -82,8 +85,8 @@ export class BusinessesService {
     );
     this.logger.log(
       {
+        actorId: user.sub,
         businessId: id,
-        ownerId: user.sub,
         fields: Object.keys(updateBusinessDto),
       },
       'Business updated',
@@ -100,7 +103,7 @@ export class BusinessesService {
     if (!deactivatedBusiness) throw new NotFoundException('Business not found');
 
     this.logger.log(
-      { businessId: id, ownerId: user.sub },
+      { actorId: user.sub, businessId: id },
       'Business deactivated',
     );
     return deactivatedBusiness;
@@ -117,7 +120,7 @@ export class BusinessesService {
     if (!activatedBusiness) throw new NotFoundException('Business not found');
 
     this.logger.log(
-      { businessId: id, ownerId: user.sub },
+      { actorId: user.sub, businessId: id },
       'Business activated',
     );
     return activatedBusiness;

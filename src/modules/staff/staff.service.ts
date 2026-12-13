@@ -33,8 +33,12 @@ export class StaffService {
     });
 
     this.logger.log(
-      { staffMemberId: addedStaffMember.id, businessId },
-      'Staff Member Added',
+      {
+        actorId: user.sub,
+        businessId,
+        staffMemberId: addedStaffMember.id,
+      },
+      'Staff member added',
     );
 
     return addedStaffMember;
@@ -60,11 +64,12 @@ export class StaffService {
 
     this.logger.log(
       {
-        staffMemberId: updatedStaffMember.id,
+        actorId: user.sub,
         businessId,
+        staffMemberId: updatedStaffMember.id,
         fields: Object.keys(updateStaffMemberDto),
       },
-      'Staff Member Data Updated',
+      'Staff member updated',
     );
 
     return updatedStaffMember;
@@ -87,10 +92,11 @@ export class StaffService {
 
     this.logger.log(
       {
-        staffMemberId: deactivatedStaffMember.id,
+        actorId: user.sub,
         businessId,
+        staffMemberId: deactivatedStaffMember.id,
       },
-      'Staff Member Deactivated',
+      'Staff member deactivated',
     );
 
     return deactivatedStaffMember;
@@ -114,10 +120,11 @@ export class StaffService {
 
     this.logger.log(
       {
-        staffMemberId: activatedStaffMember.id,
+        actorId: user.sub,
         businessId,
+        staffMemberId: activatedStaffMember.id,
       },
-      'Staff Member Activated',
+      'Staff member activated',
     );
 
     return activatedStaffMember;
@@ -135,7 +142,16 @@ export class StaffService {
       throw new ForbiddenException('Not allowed to edit staff member');
     }
 
-    await this.staffRepository.deleteStaffMember(staffId, businessId);
+    const deleted = await this.staffRepository.deleteStaffMember(
+      staffId,
+      businessId,
+    );
+    if (deleted) {
+      this.logger.log(
+        { actorId: user.sub, businessId, staffMemberId: staffId },
+        'Staff member deleted',
+      );
+    }
   }
 
   async getStaffMember(staffId: number, businessId: number) {

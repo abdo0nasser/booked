@@ -46,7 +46,7 @@ export class AuthService {
   async verifyUser(email: string, password: string) {
     const user = await this.userService.findIdentityByEmail(email);
     if (!user) {
-      this.logger.warn('Signin failed: unknown email');
+      this.logger.warn('Sign-in failed: unknown email');
       return null;
     }
     const identity = user?.authIdentities[0];
@@ -54,7 +54,7 @@ export class AuthService {
 
     const isValidPassword = await verifyPassword(String(storedHash), password);
     if (!isValidPassword || !user) {
-      this.logger.warn({ userId: user.id }, 'Signin failed: wrong password');
+      this.logger.warn({ userId: user.id }, 'Sign-in failed: wrong password');
       throw new UnauthorizedException('Invalid credentials');
     }
 
