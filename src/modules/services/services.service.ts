@@ -64,6 +64,9 @@ export class ServicesService {
 
   async activate(businessId: number, serviceId: number, user: JwtPayload) {
     await this.assertOwner(businessId, user);
+    const current = await this.requireService(businessId, serviceId);
+    if (current.isActive) return current;
+
     const service = await this.servicesRepository.setActive(
       businessId,
       serviceId,
@@ -81,6 +84,9 @@ export class ServicesService {
 
   async deactivate(businessId: number, serviceId: number, user: JwtPayload) {
     await this.assertOwner(businessId, user);
+    const current = await this.requireService(businessId, serviceId);
+    if (!current.isActive) return current;
+
     const service = await this.servicesRepository.setActive(
       businessId,
       serviceId,
