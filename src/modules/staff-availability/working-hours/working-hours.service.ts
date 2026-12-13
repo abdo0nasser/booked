@@ -1,6 +1,7 @@
 import {
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { WorkingHoursRepository } from './working-hours.repository.js';
@@ -17,6 +18,8 @@ import {
 
 @Injectable()
 export class WorkingHoursService {
+  private readonly logger = new Logger(WorkingHoursService.name);
+
   constructor(
     private readonly workingHoursRepository: WorkingHoursRepository,
     private readonly businessService: BusinessesService,
@@ -42,10 +45,17 @@ export class WorkingHoursService {
       durationMinutes: createWorkingHoursDto.durationMinutes,
     };
 
-    return this.workingHoursRepository.createWorkingHours(
+    const created = await this.workingHoursRepository.createWorkingHours(
       businessId,
       createData,
     );
+
+    this.logger.log(
+      { actorId: user.sub, businessId, staffId, workingHoursId: created.id },
+      'Working hours created',
+    );
+
+    return created;
   }
 
   async getByStaffId(businessId: number, staffId: number) {
@@ -77,12 +87,19 @@ export class WorkingHoursService {
       durationMinutes: updateWorkingHoursDto.durationMinutes,
     };
 
-    return this.workingHoursRepository.updateWorkingHours(
+    const updated = await this.workingHoursRepository.updateWorkingHours(
       businessId,
       staffId,
       workingHoursId,
       updateData,
     );
+
+    this.logger.log(
+      { actorId: user.sub, businessId, staffId, workingHoursId },
+      'Working hours updated',
+    );
+
+    return updated;
   }
 
   async deleteWorkingHours(
@@ -96,10 +113,17 @@ export class WorkingHoursService {
 
     this.assertCanManage(business, user);
 
-    return this.workingHoursRepository.deleteWorkingHours(
+    const deleted = await this.workingHoursRepository.deleteWorkingHours(
       staffId,
       workingHoursId,
     );
+
+    this.logger.log(
+      { actorId: user.sub, businessId, staffId, workingHoursId },
+      'Working hours deleted',
+    );
+
+    return deleted;
   }
 
   private assertStaffActive(staff: StaffMember): void {
