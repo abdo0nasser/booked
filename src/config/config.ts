@@ -2,7 +2,7 @@ export default () => ({
   app: {
     url: process.env.APP_URL,
     port: process.env.PORT,
-    env: process.env.ENVIRONMENT,
+    env: process.env.NODE_ENV,
   },
   database: {
     url: process.env.DB_URL,

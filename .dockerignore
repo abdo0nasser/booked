@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build output and caches
+dist/
+build/
+*.tsbuildinfo
+.cache/
+
+# Version control
+.git/
+
+# Test output
+coverage/
+.nyc_output/
+test/
+
+# Environment variables
+.env
+.env.*
+
+# Logs
+logs/
+*.log
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Project metadata and docs
+.github/
+*.md
+docker-compose*.yml
+
+# Testing tools
+insomnia-*
+
+# AI Tooling
+docs/*
+.superpowers/*

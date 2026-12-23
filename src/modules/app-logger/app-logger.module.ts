@@ -64,34 +64,38 @@ import { LoggerModule } from 'nestjs-pino';
               censor: '[REDACTED]',
             },
 
-            transport: {
-              targets: [
-                {
-                  target: 'pino-pretty',
-                  level: 'debug',
-                  options: {
-                    colorize: true,
-                    ignore: 'pid,hostname',
+            ...(isProduction
+              ? {}
+              : {
+                  transport: {
+                    targets: [
+                      {
+                        target: 'pino-pretty',
+                        level: 'debug',
+                        options: {
+                          colorize: true,
+                          ignore: 'pid,hostname',
+                        },
+                      },
+                      {
+                        target: 'pino/file',
+                        level: 'debug',
+                        options: {
+                          destination: './logs/app.log',
+                          mkdir: true,
+                        },
+                      },
+                      {
+                        target: 'pino/file',
+                        level: 'error',
+                        options: {
+                          destination: './logs/app-error.log',
+                          mkdir: true,
+                        },
+                      },
+                    ],
                   },
-                },
-                {
-                  target: 'pino/file',
-                  level: 'debug',
-                  options: {
-                    destination: './logs/app.log',
-                    mkdir: true,
-                  },
-                },
-                {
-                  target: 'pino/file',
-                  level: 'error',
-                  options: {
-                    destination: './logs/app-error.log',
-                    mkdir: true,
-                  },
-                },
-              ],
-            },
+                }),
           },
         };
       },
