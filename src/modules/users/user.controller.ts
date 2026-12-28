@@ -27,12 +27,6 @@ import {
 export class UsersController {
   constructor(private readonly userService: UsersService) {}
 
-  @Public()
-  @Get(':id')
-  async getUser(@Param('id', ParseIntPipe) id: number) {
-    return await this.userService.findUserById(id);
-  }
-
   @Post('avatar')
   @UseInterceptors(
     FileInterceptor('photo', {
