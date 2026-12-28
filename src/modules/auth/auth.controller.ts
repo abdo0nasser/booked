@@ -18,8 +18,11 @@ export class AuthController {
   @Public()
   @Post('signup')
   async signup(@Body() signupDto: dto.SignupDto) {
-    await this.authService.createUser(signupDto);
-    return { message: 'User registered successfully' };
+    const accessToken = await this.authService.createUser(signupDto);
+    return {
+      message: 'User registered successfully',
+      data: accessToken,
+    };
   }
 
   @Public()
@@ -27,6 +30,6 @@ export class AuthController {
   @Post('signin')
   @HttpCode(200)
   async signIn(@Request() req: any) {
-    return this.authService.login(req.user);
+    return await this.authService.login(req.user);
   }
 }

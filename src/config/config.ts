@@ -17,4 +17,13 @@ export default () => ({
   redis: {
     url: process.env.REDIS_URL,
   },
+  storage: {
+    s3: {
+      endpoint: process.env.AWS_ENDPOINT_URL,
+      region: process.env.AWS_DEFAULT_REGION,
+      photosBucket: process.env.AWS_ENDPOINT_PHOTOS_BUCKET,
+      privateBucket: process.env.AWS_ENDPOINT_PRIVATE_BUCKET,
+      photosUrl: process.env.PHOTOS_CDN_URL,
+    },
+  },
 });

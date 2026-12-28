@@ -1,6 +1,25 @@
+x-app: &app
+  build: .
+  image: booked-app:local
+
 services:
+  storage-init:
+    <<: *app
+    restart: 'no'
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      AWS_ENDPOINT_URL: http://floci:4566
+    command: ['node', 'scripts/provision-storage.mjs']
+    depends_on:
+      floci:
+        condition: service_healthy
+    networks:
+      - booked-network
+
   nest-app:
-    build: .
+    <<: *app
     restart: unless-stopped
     ports:
       - '3001:3000'
@@ -10,11 +29,16 @@ services:
       NODE_ENV: production
       DB_URL: postgresql://${DATABASE_USER:-booked}:${DATABASE_PASSWORD:?DATABASE_PASSWORD is required}@db:5432/${DATABASE_NAME:-booked}
       REDIS_URL: redis://cache:6379
+      AWS_ENDPOINT_URL: http://floci:4566
     depends_on:
       db:
         condition: service_healthy
       cache:
         condition: service_healthy
+      floci:
+        condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
     networks:
       - booked-network
 
@@ -61,7 +85,14 @@ services:
     volumes:
       - floci-data:/app/data
       - /var/run/docker.sock:/var/run/docker.sock # Mount Docker socket to allow Floci to manage containers using floci ui
-
+    networks:
+      - booked-network
+    healthcheck:
+      test: ['CMD-SHELL', "bash -c 'exec 3<>/dev/tcp/127.0.0.1/4566'"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
 volumes:
   postgres-data:
   redis-data:

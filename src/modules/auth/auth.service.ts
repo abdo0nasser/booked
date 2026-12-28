@@ -26,7 +26,6 @@ export class AuthService {
     }
     const { password, ...userData } = user;
     const hashedPassword = await hashPassword(password);
-
     const createdUser = await this.userService.createUser(
       userData,
       hashedPassword,

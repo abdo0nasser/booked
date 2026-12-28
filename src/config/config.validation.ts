@@ -11,4 +11,11 @@ export default z.object({
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .optional(),
+  AWS_ENDPOINT_PHOTOS_BUCKET: z.string().default('public-photos'),
+  AWS_ENDPOINT_PRIVATE_BUCKET: z.string().default('private-photos'),
+  AWS_ENDPOINT_URL: z.string().default('http://localhost:4566'),
+  AWS_DEFAULT_REGION: z.string().default('auto'),
+  AWS_ACCESS_KEY_ID: z.string().default('test'),
+  AWS_SECRET_ACCESS_KEY: z.string().default('test'),
+  PHOTOS_CDN_URL: z.string().default('http://localhost:4566/public-photos'),
 });

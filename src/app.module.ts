@@ -19,6 +19,7 @@ import { CachingModule } from './modules/cache/cache.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
 import { ServicesModule } from './modules/services/services.module.js';
 import { StaffAvailabilityModule } from './modules/staff-availability/staff-availability.module.js';
+import { StorageModule } from './modules/storage/storage.module.js';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { StaffAvailabilityModule } from './modules/staff-availability/staff-avai
     StaffModule,
     ServicesModule,
     StaffAvailabilityModule,
+    StorageModule,
   ],
   controllers: [AppController],
   providers: [

@@ -62,6 +62,23 @@ export class UsersRepository {
     return user;
   }
 
+  async updateAvatar(
+    userId: number,
+    avatarKey: string,
+  ): Promise<User | undefined> {
+    try {
+      const [updated] = await this.db
+        .update(users)
+        .set({ avatarUrl: avatarKey })
+        .where(eq(users.id, userId))
+        .returning();
+
+      return updated;
+    } catch (err) {
+      throw mapDatabaseError(err);
+    }
+  }
+
   async findUserByEmail(email: string): Promise<User | undefined> {
     const user = await this.db.query.users.findFirst({
       where: { email },

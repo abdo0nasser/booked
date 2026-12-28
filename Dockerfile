@@ -34,6 +34,7 @@ COPY --from=builder /app/src/database/migrations ./src/database/migrations
 COPY package.json ./
 COPY scripts/startup.sh ./scripts/startup.sh
 COPY scripts/healthcheck.mjs ./scripts/healthcheck.mjs
+COPY scripts/provision-storage.mjs ./scripts/provision-storage.mjs
 
 RUN chmod +x ./scripts/startup.sh
 
