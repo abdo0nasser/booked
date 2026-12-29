@@ -37,11 +37,11 @@ export const bookings = pgTable(
     serviceId: integer('service_id')
       .notNull()
       .references(() => services.id),
-    startsAt: timestamp('starts_at').notNull(),
-    endsAt: timestamp('ends_at').notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
     price: integer('price').notNull(),
     customer_notes: varchar('customer_notes', { length: 512 }),
-    cancelledAt: timestamp('cancelled_at'),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
     cancellationReason: varchar('cancellation_reason', { length: 512 }),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     status: bookingStatusEnum('status').default('confirmed').notNull(),
@@ -52,6 +52,14 @@ export const bookings = pgTable(
   },
   (table) => [
     index('bookings_staff_id_starts_at_idx').on(table.staffId, table.startsAt),
+    index('bookings_customer_id_starts_at_idx').on(
+      table.customerId,
+      table.startsAt,
+    ),
+    index('bookings_business_id_starts_at_idx').on(
+      table.businessId,
+      table.startsAt,
+    ),
     check('booking_price_nonnegative', sql`${table.price} >= 0`),
     check(
       'booking_ends_after_starting',

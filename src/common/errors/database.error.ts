@@ -1,4 +1,5 @@
 import {
+  EXCLUSION_CONSTRAINT_MESSAGES,
   CHECK_CONSTRAINT_MESSAGES,
   FOREIGN_KEY_CONSTRAINT_MESSAGES,
   UNIQUE_CONSTRAINT_MESSAGES,
@@ -114,6 +115,14 @@ export function mapDatabaseError(err: any): DomainError {
       ? `Required field "${column}" is missing`
       : 'Required field is missing';
     return new NotNullViolationError(message, err);
+  } else if (code === '23P01') {
+    const constraint = String(
+      pgError.constraint ?? pgError.constraint_name ?? '',
+    ).trim();
+    const message =
+      EXCLUSION_CONSTRAINT_MESSAGES[constraint] ??
+      'The requested time conflicts with an existing reservation';
+    return new ConflictError(message, err);
   }
 
   return new DatabaseError('Database error', err);

@@ -57,6 +57,11 @@ export const UNIQUE_CONSTRAINT_MESSAGES: Record<string, string> = {
     'A working-hours session with this staff and ID already exists',
 };
 
+export const EXCLUSION_CONSTRAINT_MESSAGES: Record<string, string> = {
+  bookings_no_overlapping_confirmed_staff_time:
+    'This staff member already has a booking at that time',
+};
+
 export const CHECK_CONSTRAINT_MESSAGES: Record<string, string> = {
   auth_identities_password_hash_chk:
     'Password identities must include a password hash',
