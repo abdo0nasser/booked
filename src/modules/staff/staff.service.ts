@@ -89,6 +89,7 @@ export class StaffService {
 
     const deactivatedStaffMember =
       await this.staffRepository.deactivateStaffMember(staffId, businessId);
+    if (!deactivatedStaffMember) throw new NotFoundException('Staff member not found');
 
     this.logger.log(
       {

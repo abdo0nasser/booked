@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, gt, ne } from 'drizzle-orm';
 import { type Database } from '../../../database/database.js';
 import {
   ConflictError,
@@ -13,11 +13,14 @@ import {
 } from '../../../common/errors/inactive.error.js';
 import { businesses } from '../../../database/schema/businesses.schema.js';
 import { staffMembers } from '../../../database/schema/staff-members.schema.js';
+import { bookings } from '../../../database/schema/bookings.schema.js';
+import { DateTime } from 'luxon';
 import {
   NewWorkingHours,
   workingHours,
 } from '../../../database/schema/working-hours.schema.js';
 import { findConflictingWorkingHours } from './working-hours-overlap.js';
+import { deriveTimeOffInterval } from '../time-off/time-off-interval.js';
 
 @Injectable()
 export class WorkingHoursRepository {
@@ -75,9 +78,17 @@ export class WorkingHoursRepository {
           .values(data)
           .returning();
 
+        await this.assertConfirmedBookingsRemainCovered(
+          tx,
+          business.timezone,
+          data.staffId,
+          [...existing, created],
+        );
+
         return created;
       });
     } catch (err) {
+      if (err instanceof ConflictError) throw err;
       throw mapDatabaseError(err);
     }
   }
@@ -165,9 +176,17 @@ export class WorkingHoursRepository {
 
         if (!updated) throw new NotFoundError('Working hours not found');
 
+        await this.assertConfirmedBookingsRemainCovered(
+          tx,
+          business.timezone,
+          staffId,
+          [...existing, updated],
+        );
+
         return updated;
       });
     } catch (err) {
+      if (err instanceof ConflictError) throw err;
       throw mapDatabaseError(err);
     }
   }
@@ -179,23 +198,112 @@ export class WorkingHoursRepository {
     });
   }
 
-  async deleteWorkingHours(staffId: number, workingHoursId: number) {
+  async deleteWorkingHours(
+    businessId: number,
+    staffId: number,
+    workingHoursId: number,
+  ) {
     try {
-      const [deleted] = await this.db
-        .delete(workingHours)
-        .where(
-          and(
-            eq(workingHours.id, workingHoursId),
-            eq(workingHours.staffId, staffId),
-          ),
-        )
-        .returning();
+      return await this.db.transaction(async (tx) => {
+        const [business] = await tx
+          .select()
+          .from(businesses)
+          .where(eq(businesses.id, businessId))
+          .for('update');
+        if (!business) throw new NotFoundError('Business not found');
+        const [staff] = await tx
+          .select()
+          .from(staffMembers)
+          .where(
+            and(
+              eq(staffMembers.id, staffId),
+              eq(staffMembers.businessId, businessId),
+            ),
+          )
+          .for('update');
+        if (!staff) throw new NotFoundError('Staff member not found');
 
-      if (!deleted) throw new NotFoundError('Working hours not found');
-
-      return deleted;
+        const [target] = await tx
+          .select()
+          .from(workingHours)
+          .where(
+            and(
+              eq(workingHours.id, workingHoursId),
+              eq(workingHours.staffId, staffId),
+            ),
+          )
+          .for('update');
+        if (!target) throw new NotFoundError('Working hours not found');
+        const remaining = await tx
+          .select()
+          .from(workingHours)
+          .where(
+            and(
+              eq(workingHours.staffId, staffId),
+              ne(workingHours.id, workingHoursId),
+            ),
+          );
+        await this.assertConfirmedBookingsRemainCovered(
+          tx,
+          business.timezone,
+          staffId,
+          remaining,
+        );
+        const [deleted] = await tx
+          .delete(workingHours)
+          .where(eq(workingHours.id, workingHoursId))
+          .returning();
+        return deleted;
+      });
     } catch (err) {
+      if (err instanceof ConflictError) throw err;
       throw mapDatabaseError(err);
+    }
+  }
+
+  private async assertConfirmedBookingsRemainCovered(
+    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+    timezone: string,
+    staffId: number,
+    sessions: Array<{
+      id?: number;
+      staffId: number;
+      weekday: number;
+      startMinute: number;
+      durationMinutes: number;
+    }>,
+  ) {
+    const futureBookings = await tx
+      .select({ startsAt: bookings.startsAt, endsAt: bookings.endsAt })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.staffId, staffId),
+          eq(bookings.status, 'confirmed'),
+          gt(bookings.endsAt, new Date()),
+        ),
+      );
+
+    for (const booking of futureBookings) {
+      const localStart = DateTime.fromJSDate(booking.startsAt, { zone: timezone });
+      const covered = [-1, 0].some((dayOffset) => {
+        const sessionDate = localStart
+          .startOf('day')
+          .plus({ days: dayOffset })
+          .toISODate()!;
+        return sessions.some((session) => {
+          if (session.weekday !== DateTime.fromISO(sessionDate, { zone: timezone }).weekday % 7) {
+            return false;
+          }
+          const interval = deriveTimeOffInterval(sessionDate, session, timezone);
+          return interval.startsAt <= booking.startsAt && interval.endsAt >= booking.endsAt;
+        });
+      });
+      if (!covered) {
+        throw new ConflictError(
+          'Working-hours change conflicts with a confirmed booking',
+        );
+      }
     }
   }
 }

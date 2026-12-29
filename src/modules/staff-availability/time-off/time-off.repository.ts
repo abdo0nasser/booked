@@ -19,6 +19,7 @@ import {
   NewTimeOff,
   timeOff,
 } from '../../../database/schema/time-off.schema.js';
+import { bookings } from '../../../database/schema/bookings.schema.js';
 import { deriveTimeOffInterval } from './time-off-interval.js';
 
 interface TimeOffInput {
@@ -57,6 +58,7 @@ export class TimeOffRepository {
         );
 
         await this.assertNoOverlap(tx, staffId, startsAt, endsAt);
+        await this.assertNoConfirmedBookingOverlap(tx, staffId, startsAt, endsAt);
 
         const [created] = await tx
           .insert(timeOff)
@@ -117,6 +119,7 @@ export class TimeOffRepository {
           endsAt,
           timeOffId,
         );
+        await this.assertNoConfirmedBookingOverlap(tx, staffId, startsAt, endsAt);
 
         const [updated] = await tx
           .update(timeOff)
@@ -266,6 +269,30 @@ export class TimeOffRepository {
       throw new ConflictError(
         'Time off overlaps an existing record for this staff member',
       );
+    }
+  }
+
+  private async assertNoConfirmedBookingOverlap(
+    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+    staffId: number,
+    startsAt: Date,
+    endsAt: Date,
+  ) {
+    const [conflict] = await tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.staffId, staffId),
+          eq(bookings.status, 'confirmed'),
+          lt(bookings.startsAt, endsAt),
+          gt(bookings.endsAt, startsAt),
+          gt(bookings.endsAt, new Date()),
+        ),
+      )
+      .limit(1);
+    if (conflict) {
+      throw new ConflictError('Time off conflicts with a confirmed booking');
     }
   }
 }

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import type { Database } from '../../database/database.js';
 import {
   ConflictError,
@@ -15,6 +15,7 @@ import {
 } from '../../database/schema/services.schema.js';
 import { staffMembers } from '../../database/schema/staff-members.schema.js';
 import { staffServices } from '../../database/schema/staff-services.schema.js';
+import { bookings } from '../../database/schema/bookings.schema.js';
 
 @Injectable()
 export class ServicesRepository {
@@ -55,14 +56,26 @@ export class ServicesRepository {
     data: Partial<Omit<NewService, 'businessId'>>,
   ): Promise<Service | undefined> {
     try {
-      const [updated] = await this.db
-        .update(services)
-        .set(data)
-        .where(
-          and(eq(services.businessId, businessId), eq(services.id, serviceId)),
-        )
-        .returning();
-      return updated;
+      return await this.db.transaction(async (tx) => {
+        const [business] = await tx
+          .select()
+          .from(businesses)
+          .where(eq(businesses.id, businessId))
+          .for('update');
+        if (!business) return undefined;
+        const [service] = await tx
+          .select()
+          .from(services)
+          .where(and(eq(services.businessId, businessId), eq(services.id, serviceId)))
+          .for('update');
+        if (!service) return undefined;
+        const [updated] = await tx
+          .update(services)
+          .set(data)
+          .where(and(eq(services.businessId, businessId), eq(services.id, serviceId)))
+          .returning();
+        return updated;
+      });
     } catch (error) {
       throw mapDatabaseError(error);
     }
@@ -81,6 +94,12 @@ export class ServicesRepository {
           .where(eq(businesses.id, businessId))
           .for('update');
         if (!business) return undefined;
+        const [service] = await tx
+          .select()
+          .from(services)
+          .where(and(eq(services.businessId, businessId), eq(services.id, serviceId)))
+          .for('update');
+        if (!service) return undefined;
         if (isActive && !business.isActive) {
           throw new InactiveBusinessError(
             'Cannot activate a service while the business is inactive',
@@ -123,8 +142,25 @@ export class ServicesRepository {
               eq(services.businessId, businessId),
               eq(services.id, serviceId),
             ),
-          );
+          )
+          .for('update');
         if (!service) return false;
+
+        const [futureBooking] = await tx
+          .select({ id: bookings.id })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.businessId, businessId),
+              eq(bookings.serviceId, serviceId),
+              eq(bookings.status, 'confirmed'),
+              gt(bookings.endsAt, new Date()),
+            ),
+          )
+          .limit(1);
+        if (futureBooking) {
+          throw new ConflictError('Cannot delete a service with confirmed future bookings');
+        }
 
         await tx
           .delete(staffServices)
@@ -212,7 +248,8 @@ export class ServicesRepository {
               eq(staffMembers.id, staffId),
               eq(staffMembers.businessId, businessId),
             ),
-          );
+          )
+          .for('update');
         if (!staff) return undefined;
 
         const [service] = await tx
@@ -223,7 +260,8 @@ export class ServicesRepository {
               eq(services.id, serviceId),
               eq(services.businessId, businessId),
             ),
-          );
+          )
+          .for('update');
         if (!service) return undefined;
         if (!service.isActive || !staff.isActive) {
           throw new ConflictError(
@@ -254,19 +292,60 @@ export class ServicesRepository {
     serviceId: number,
   ): Promise<boolean> {
     try {
-      const deleted = await this.db
-        .delete(staffServices)
-        .where(
-          and(
-            eq(staffServices.businessId, businessId),
-            eq(staffServices.staffId, staffId),
-            eq(staffServices.serviceId, serviceId),
-          ),
-        )
-        .returning();
-      return deleted.length > 0;
+      return await this.db.transaction(async (tx) => {
+        const [business] = await tx
+          .select()
+          .from(businesses)
+          .where(eq(businesses.id, businessId))
+          .for('update');
+        if (!business) return false;
+        const [staff] = await tx
+          .select()
+          .from(staffMembers)
+          .where(
+            and(eq(staffMembers.businessId, businessId), eq(staffMembers.id, staffId)),
+          )
+          .for('update');
+        if (!staff) return false;
+        const [service] = await tx
+          .select()
+          .from(services)
+          .where(
+            and(eq(services.businessId, businessId), eq(services.id, serviceId)),
+          )
+          .for('update');
+        if (!service) return false;
+        const [futureBooking] = await tx
+          .select({ id: bookings.id })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.businessId, businessId),
+              eq(bookings.staffId, staffId),
+              eq(bookings.serviceId, serviceId),
+              eq(bookings.status, 'confirmed'),
+              gt(bookings.endsAt, new Date()),
+            ),
+          )
+          .limit(1);
+        if (futureBooking) {
+          throw new ConflictError('Cannot unassign a service with confirmed future bookings');
+        }
+        const deleted = await tx
+          .delete(staffServices)
+          .where(
+            and(
+              eq(staffServices.businessId, businessId),
+              eq(staffServices.staffId, staffId),
+              eq(staffServices.serviceId, serviceId),
+            ),
+          )
+          .returning();
+        return deleted.length > 0;
+      });
     } catch (error) {
       throw mapDatabaseError(error);
     }
   }
+
 }

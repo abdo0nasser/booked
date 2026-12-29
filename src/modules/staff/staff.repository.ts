@@ -68,17 +68,30 @@ export class StaffRepository {
   async deactivateStaffMember(
     id: number,
     businessId: number,
-  ): Promise<StaffMember> {
+  ): Promise<StaffMember | undefined> {
     try {
-      const [deactivatedStaffMember] = await this.db
-        .update(staffMembers)
-        .set({ isActive: false })
-        .where(
-          and(eq(staffMembers.id, id), eq(staffMembers.businessId, businessId)),
-        )
-        .returning();
-
-      return deactivatedStaffMember;
+      return await this.db.transaction(async (tx) => {
+        const [business] = await tx
+          .select()
+          .from(businesses)
+          .where(eq(businesses.id, businessId))
+          .for('update');
+        if (!business) return undefined;
+        const [staff] = await tx
+          .select()
+          .from(staffMembers)
+          .where(
+            and(eq(staffMembers.id, id), eq(staffMembers.businessId, businessId)),
+          )
+          .for('update');
+        if (!staff) return undefined;
+        const [deactivatedStaffMember] = await tx
+          .update(staffMembers)
+          .set({ isActive: false })
+          .where(eq(staffMembers.id, id))
+          .returning();
+        return deactivatedStaffMember;
+      });
     } catch (err) {
       throw mapDatabaseError(err);
     }

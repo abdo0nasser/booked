@@ -120,6 +120,7 @@ export class WorkingHoursService {
     this.assertCanManage(business, user);
 
     const deleted = await this.workingHoursRepository.deleteWorkingHours(
+      businessId,
       staffId,
       workingHoursId,
     );
