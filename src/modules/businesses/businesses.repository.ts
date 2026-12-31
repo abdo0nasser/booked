@@ -31,12 +31,20 @@ export class BusinessesRepository {
     }
   }
 
-  getBusinessById(businessId: number): Promise<Business | undefined> {
-    return this.db.query.businesses.findFirst({ where: { id: businessId } });
+  async getBusinessById(businessId: number): Promise<Business | undefined> {
+    const business = await this.db.query.businesses.findFirst({
+      where: { id: businessId },
+    });
+
+    return business;
   }
 
-  getBusinessByHandle(handle: string): Promise<Business | undefined> {
-    return this.db.query.businesses.findFirst({ where: { handle } });
+  async getBusinessByHandle(handle: string): Promise<Business | undefined> {
+    const business = await this.db.query.businesses.findFirst({
+      where: { handle },
+    });
+
+    return business;
   }
 
   async deleteBusinessById(
@@ -146,11 +154,12 @@ export class BusinessesRepository {
     }
   }
 
-  listBusinesses(pagination: PaginationDto): Promise<Business[]> {
-    return this.db.query.businesses.findMany({
+  async listBusinesses(pagination: PaginationDto): Promise<Business[]> {
+    const businesses = await this.db.query.businesses.findMany({
       limit: pagination.limit,
       offset: pagination.offset,
       orderBy: { id: 'asc' },
     });
+    return businesses;
   }
 }

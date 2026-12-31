@@ -162,8 +162,11 @@ export class StaffService {
     return staff;
   }
 
-  getBusinessStaff(businessId: number) {
-    return this.staffRepository.getBusinessStaff(businessId);
+  async getBusinessStaff(businessId: number) {
+    const businessStaff =
+      await this.staffRepository.getBusinessStaff(businessId);
+
+    return businessStaff;
   }
 
   private async assertOwner(businessId: number, user: JwtPayload) {

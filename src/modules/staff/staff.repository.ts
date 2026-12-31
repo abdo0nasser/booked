@@ -132,16 +132,22 @@ export class StaffRepository {
     }
   }
 
-  getStaffMember(
+  async getStaffMember(
     staffId: number,
     businessId: number,
   ): Promise<StaffMember | undefined> {
-    return this.db.query.staffMembers.findFirst({
+    const staffMember = await this.db.query.staffMembers.findFirst({
       where: { id: staffId, businessId },
     });
+
+    return staffMember;
   }
 
-  getBusinessStaff(businessId: number): Promise<StaffMember[]> {
-    return this.db.query.staffMembers.findMany({ where: { businessId } });
+  async getBusinessStaff(businessId: number): Promise<StaffMember[]> {
+    const businessStaff = await this.db.query.staffMembers.findMany({
+      where: { businessId },
+    });
+
+    return businessStaff;
   }
 }

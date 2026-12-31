@@ -153,8 +153,10 @@ export class BusinessesService {
     return business;
   }
 
-  listBusinesses(pagination: PaginationDto) {
-    return this.businessesRepository.listBusinesses(pagination);
+  async listBusinesses(pagination: PaginationDto) {
+    const business = await this.businessesRepository.listBusinesses(pagination);
+
+    return business;
   }
 
   /** Like getBusinessById, but inactive businesses are reported as missing. */

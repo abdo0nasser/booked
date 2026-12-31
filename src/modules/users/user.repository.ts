@@ -38,7 +38,7 @@ export class UsersRepository {
 
   async updateLoginStatus(userId: number, provider: 'password' | 'google') {
     try {
-      return await this.db
+      const updatedStatus = await this.db
         .update(authIdentities)
         .set({ lastLoginAt: new Date() })
         .where(
@@ -47,13 +47,19 @@ export class UsersRepository {
             eq(authIdentities.provider, provider),
           ),
         );
+
+      return updatedStatus;
     } catch (err) {
       throw mapDatabaseError(err);
     }
   }
 
-  findUserById(id: number): Promise<User | undefined> {
-    return this.db.query.users.findFirst({ where: { id } });
+  async findUserById(id: number): Promise<User | undefined> {
+    const user = await this.db.query.users.findFirst({
+      where: { id },
+    });
+
+    return user;
   }
 
   async updateAvatar(
@@ -73,16 +79,26 @@ export class UsersRepository {
     }
   }
 
-  findUserByEmail(email: string): Promise<User | undefined> {
-    return this.db.query.users.findFirst({ where: { email } });
+  async findUserByEmail(email: string): Promise<User | undefined> {
+    const user = await this.db.query.users.findFirst({
+      where: { email },
+    });
+
+    return user;
   }
 
-  findIdentityByEmail(
+  async findIdentityByEmail(
     email: string,
   ): Promise<(User & { authIdentities: AuthIdentity[] }) | undefined> {
-    return this.db.query.users.findFirst({
+    const userIdentity = await this.db.query.users.findFirst({
       where: { email },
-      with: { authIdentities: { where: { provider: 'password' } } },
+      with: {
+        authIdentities: {
+          where: { provider: 'password' },
+        },
+      },
     });
+
+    return userIdentity;
   }
 }

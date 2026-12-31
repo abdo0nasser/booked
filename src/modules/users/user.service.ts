@@ -24,8 +24,8 @@ export class UsersService {
     private readonly storage: StorageService,
   ) {}
 
-  createUser(user: NewUser, passwordHash: string) {
-    return this.userRepository.createUser(user, passwordHash);
+  async createUser(user: NewUser, passwordHash: string) {
+    return await this.userRepository.createUser(user, passwordHash);
   }
 
   async uploadAvatar(
@@ -68,17 +68,19 @@ export class UsersService {
     return this.storage.url(key);
   }
 
-  findUserByEmail(email: string): Promise<User | undefined> {
-    return this.userRepository.findUserByEmail(email);
+  async findUserByEmail(email: string): Promise<User | undefined> {
+    return await this.userRepository.findUserByEmail(email);
   }
 
-  updateLoginStatus(id: number, provider: 'password' | 'google') {
+  async updateLoginStatus(id: number, provider: 'password' | 'google') {
     return this.userRepository.updateLoginStatus(id, provider);
   }
 
-  findIdentityByEmail(
+  async findIdentityByEmail(
     email: string,
   ): Promise<(User & { authIdentities: AuthIdentity[] }) | undefined> {
-    return this.userRepository.findIdentityByEmail(email);
+    const userIdentity = await this.userRepository.findIdentityByEmail(email);
+
+    return userIdentity;
   }
 }

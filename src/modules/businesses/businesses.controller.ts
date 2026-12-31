@@ -30,7 +30,11 @@ export class BusinessesController {
     @Body() createBusinessDto: CreateBusinessDto,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.businessService.createBusiness(createBusinessDto, user);
+    const createdBusiness = await this.businessService.createBusiness(
+      createBusinessDto,
+      user,
+    );
+    return createdBusiness;
   }
 
   @Patch(':id')
@@ -40,7 +44,12 @@ export class BusinessesController {
     @Body() updateBusinessDto: UpdateBusinessDto,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.businessService.updateBusiness(id, user, updateBusinessDto);
+    const updatedBusiness = await this.businessService.updateBusiness(
+      id,
+      user,
+      updateBusinessDto,
+    );
+    return updatedBusiness;
   }
 
   @Patch(':id/deactivate')
@@ -48,7 +57,7 @@ export class BusinessesController {
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.businessService.deactivateBusiness(id, user);
+    return await this.businessService.deactivateBusiness(id, user);
   }
 
   @Patch(':id/activate')
@@ -56,25 +65,28 @@ export class BusinessesController {
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.businessService.activateBusiness(id, user);
+    return await this.businessService.activateBusiness(id, user);
   }
 
   @Public()
   @Get()
   async listBusinesses(@Query() paginationDto: PaginationDto) {
-    return this.businessService.listBusinesses(paginationDto);
+    const businesses = await this.businessService.listBusinesses(paginationDto);
+    return businesses;
   }
 
   @Public()
   @Get('h/:handle')
   async getBusinessByHandle(@Param('handle') handle: string) {
-    return this.businessService.getBusinessByHandle(handle);
+    const business = await this.businessService.getBusinessByHandle(handle);
+    return business;
   }
 
   @Public()
   @Get('i/:id')
   async getBusinessById(@Param('id', ParseIntPipe) id: number) {
-    return this.businessService.getBusinessById(id);
+    const business = await this.businessService.getBusinessById(id);
+    return business;
   }
 
   @Delete(':id')
