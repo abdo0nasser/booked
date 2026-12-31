@@ -32,11 +32,7 @@ interface TimeOffInput {
 export class TimeOffRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
-  async createTimeOff(
-    businessId: number,
-    staffId: number,
-    data: TimeOffInput,
-  ) {
+  async createTimeOff(businessId: number, staffId: number, data: TimeOffInput) {
     try {
       return await this.db.transaction(async (tx) => {
         const business = await this.lockActiveBusinessAndStaff(
@@ -58,7 +54,12 @@ export class TimeOffRepository {
         );
 
         await this.assertNoOverlap(tx, staffId, startsAt, endsAt);
-        await this.assertNoConfirmedBookingOverlap(tx, staffId, startsAt, endsAt);
+        await this.assertNoConfirmedBookingOverlap(
+          tx,
+          staffId,
+          startsAt,
+          endsAt,
+        );
 
         const [created] = await tx
           .insert(timeOff)
@@ -112,14 +113,13 @@ export class TimeOffRepository {
           business.timezone,
         );
 
-        await this.assertNoOverlap(
+        await this.assertNoOverlap(tx, staffId, startsAt, endsAt, timeOffId);
+        await this.assertNoConfirmedBookingOverlap(
           tx,
           staffId,
           startsAt,
           endsAt,
-          timeOffId,
         );
-        await this.assertNoConfirmedBookingOverlap(tx, staffId, startsAt, endsAt);
 
         const [updated] = await tx
           .update(timeOff)

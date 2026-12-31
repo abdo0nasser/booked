@@ -66,13 +66,23 @@ export class ServicesRepository {
         const [service] = await tx
           .select()
           .from(services)
-          .where(and(eq(services.businessId, businessId), eq(services.id, serviceId)))
+          .where(
+            and(
+              eq(services.businessId, businessId),
+              eq(services.id, serviceId),
+            ),
+          )
           .for('update');
         if (!service) return undefined;
         const [updated] = await tx
           .update(services)
           .set(data)
-          .where(and(eq(services.businessId, businessId), eq(services.id, serviceId)))
+          .where(
+            and(
+              eq(services.businessId, businessId),
+              eq(services.id, serviceId),
+            ),
+          )
           .returning();
         return updated;
       });
@@ -97,7 +107,12 @@ export class ServicesRepository {
         const [service] = await tx
           .select()
           .from(services)
-          .where(and(eq(services.businessId, businessId), eq(services.id, serviceId)))
+          .where(
+            and(
+              eq(services.businessId, businessId),
+              eq(services.id, serviceId),
+            ),
+          )
           .for('update');
         if (!service) return undefined;
         if (isActive && !business.isActive) {
@@ -159,7 +174,9 @@ export class ServicesRepository {
           )
           .limit(1);
         if (futureBooking) {
-          throw new ConflictError('Cannot delete a service with confirmed future bookings');
+          throw new ConflictError(
+            'Cannot delete a service with confirmed future bookings',
+          );
         }
 
         await tx
@@ -303,7 +320,10 @@ export class ServicesRepository {
           .select()
           .from(staffMembers)
           .where(
-            and(eq(staffMembers.businessId, businessId), eq(staffMembers.id, staffId)),
+            and(
+              eq(staffMembers.businessId, businessId),
+              eq(staffMembers.id, staffId),
+            ),
           )
           .for('update');
         if (!staff) return false;
@@ -311,7 +331,10 @@ export class ServicesRepository {
           .select()
           .from(services)
           .where(
-            and(eq(services.businessId, businessId), eq(services.id, serviceId)),
+            and(
+              eq(services.businessId, businessId),
+              eq(services.id, serviceId),
+            ),
           )
           .for('update');
         if (!service) return false;
@@ -329,7 +352,9 @@ export class ServicesRepository {
           )
           .limit(1);
         if (futureBooking) {
-          throw new ConflictError('Cannot unassign a service with confirmed future bookings');
+          throw new ConflictError(
+            'Cannot unassign a service with confirmed future bookings',
+          );
         }
         const deleted = await tx
           .delete(staffServices)
@@ -347,5 +372,4 @@ export class ServicesRepository {
       throw mapDatabaseError(error);
     }
   }
-
 }

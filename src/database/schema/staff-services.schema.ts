@@ -26,7 +26,7 @@ export const staffServices = pgTable(
       name: 'staff_services_business_staff_fk',
       columns: [table.businessId, table.staffId],
       foreignColumns: [staffMembers.businessId, staffMembers.id],
-    }), 
+    }),
     foreignKey({
       name: 'staff_services_business_service_fk',
       columns: [table.businessId, table.serviceId],

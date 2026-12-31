@@ -25,21 +25,23 @@ describe('BookingsController HTTP boundary', () => {
     app.useGlobalGuards({
       canActivate(context) {
         const request = context.switchToHttp().getRequest();
-        request.user = { sub: 42, email: 'customer@example.test', username: 'customer' };
+        request.user = {
+          sub: 42,
+          email: 'customer@example.test',
+          username: 'customer',
+        };
         return true;
       },
     } as JwtAuthGuard);
     await app.init();
 
-    const response = await request(app.getHttpServer())
-      .post('/bookings')
-      .send({
-        businessId: 1,
-        serviceId: 2,
-        staffId: 3,
-        startsAt: '2031-01-02T09:00:00.000Z',
-        customerId: 999,
-      });
+    const response = await request(app.getHttpServer()).post('/bookings').send({
+      businessId: 1,
+      serviceId: 2,
+      staffId: 3,
+      startsAt: '2031-01-02T09:00:00.000Z',
+      customerId: 999,
+    });
     expect(response.status).toBe(400);
     expect(service.createCustomerBooking).not.toHaveBeenCalled();
     await app.close();
@@ -47,7 +49,9 @@ describe('BookingsController HTTP boundary', () => {
 
   it('validates customer booking payload and passes only allowed fields to the service', async () => {
     const service = {
-      createCustomerBooking: vi.fn().mockResolvedValue({ id: 10, customerId: 42 }),
+      createCustomerBooking: vi
+        .fn()
+        .mockResolvedValue({ id: 10, customerId: 42 }),
     };
     const module = await Test.createTestingModule({
       controllers: [BookingsController],
@@ -58,19 +62,21 @@ describe('BookingsController HTTP boundary', () => {
     app.useGlobalGuards({
       canActivate(context) {
         const request = context.switchToHttp().getRequest();
-        request.user = { sub: 42, email: 'customer@example.test', username: 'customer' };
+        request.user = {
+          sub: 42,
+          email: 'customer@example.test',
+          username: 'customer',
+        };
         return true;
       },
     } as JwtAuthGuard);
     await app.init();
-    const response = await request(app.getHttpServer())
-      .post('/bookings')
-      .send({
-        businessId: 1,
-        serviceId: 2,
-        staffId: 3,
-        startsAt: '2031-01-02T09:00:00.000Z',
-      });
+    const response = await request(app.getHttpServer()).post('/bookings').send({
+      businessId: 1,
+      serviceId: 2,
+      staffId: 3,
+      startsAt: '2031-01-02T09:00:00.000Z',
+    });
     expect(response.status).toBe(201);
     expect(service.createCustomerBooking).toHaveBeenCalledWith(
       { sub: 42, email: 'customer@example.test', username: 'customer' },
@@ -100,7 +106,9 @@ describe('BookingsController HTTP boundary', () => {
       },
     } as JwtAuthGuard);
     await app.init();
-    const response = await request(app.getHttpServer()).get('/businesses/8/bookings?page=1&limit=10');
+    const response = await request(app.getHttpServer()).get(
+      '/businesses/8/bookings?page=1&limit=10',
+    );
     expect(response.status).toBe(200);
     expect(service.listBusinessBookings).toHaveBeenCalledWith(
       8,
@@ -131,8 +139,9 @@ describe('BookingsController HTTP boundary', () => {
       },
     } as JwtAuthGuard);
     await app.init();
-    const response = await request(app.getHttpServer())
-      .get('/businesses/8/staff/9/bookings?status=confirmed');
+    const response = await request(app.getHttpServer()).get(
+      '/businesses/8/staff/9/bookings?status=confirmed',
+    );
     expect(response.status).toBe(200);
     expect(service.listStaffBookings).toHaveBeenCalledWith(
       8,
@@ -145,7 +154,9 @@ describe('BookingsController HTTP boundary', () => {
 
   it('returns not found when a customer requests a booking outside their account', async () => {
     const service = {
-      getCustomerBooking: vi.fn().mockRejectedValue(new Error('Booking not found')),
+      getCustomerBooking: vi
+        .fn()
+        .mockRejectedValue(new Error('Booking not found')),
     };
     const module = await Test.createTestingModule({
       controllers: [BookingsController],
@@ -155,7 +166,11 @@ describe('BookingsController HTTP boundary', () => {
     app.useGlobalPipes(new ZodValidationPipe());
     app.useGlobalFilters({
       catch(error: Error, host: any) {
-        host.switchToHttp().getResponse().status(404).json({ message: error.message });
+        host
+          .switchToHttp()
+          .getResponse()
+          .status(404)
+          .json({ message: error.message });
       },
     } as never);
     app.useGlobalGuards({
@@ -188,7 +203,11 @@ describe('BookingsController HTTP boundary', () => {
     app.useGlobalPipes(new ZodValidationPipe());
     app.useGlobalGuards({
       canActivate(context) {
-        context.switchToHttp().getRequest().user = { sub: 42, email: 'customer@example.test', username: 'customer' };
+        context.switchToHttp().getRequest().user = {
+          sub: 42,
+          email: 'customer@example.test',
+          username: 'customer',
+        };
         return true;
       },
     } as JwtAuthGuard);
@@ -196,7 +215,9 @@ describe('BookingsController HTTP boundary', () => {
     const invalid = await request(app.getHttpServer()).get('/bookings?page=0');
     expect(invalid.status).toBe(400);
     expect(service.listCustomerBookings).not.toHaveBeenCalled();
-    const valid = await request(app.getHttpServer()).get('/bookings?page=2&limit=5');
+    const valid = await request(app.getHttpServer()).get(
+      '/bookings?page=2&limit=5',
+    );
     expect(valid.status).toBe(200);
     expect(service.listCustomerBookings).toHaveBeenCalledWith(
       expect.objectContaining({ sub: 42 }),

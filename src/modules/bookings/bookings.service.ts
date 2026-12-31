@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import type { JwtPayload } from '../../common/interfaces/jwt-payload.js';
 import { ConflictError } from '../../common/errors/database.error.js';
-import { assertBookingTransition, assertCustomerCanChangeBooking } from './booking-policy.js';
+import {
+  assertBookingTransition,
+  assertCustomerCanChangeBooking,
+} from './booking-policy.js';
 import {
   BookingsRepository,
   type BookingListFilters,
@@ -57,7 +60,11 @@ export class BookingsService {
     return this.bookingsRepository.findBusinessBookings(businessId, filters);
   }
 
-  async getBusinessBooking(businessId: number, bookingId: number, user: JwtPayload) {
+  async getBusinessBooking(
+    businessId: number,
+    bookingId: number,
+    user: JwtPayload,
+  ) {
     await this.assertBusinessOwner(businessId, user);
     return this.requireBooking(
       await this.bookingsRepository.findBusinessBooking(businessId, bookingId),
@@ -71,7 +78,11 @@ export class BookingsService {
     filters: BookingListFilters,
   ) {
     await this.assertStaffActor(businessId, staffId, user);
-    return this.bookingsRepository.findStaffBookings(businessId, staffId, filters);
+    return this.bookingsRepository.findStaffBookings(
+      businessId,
+      staffId,
+      filters,
+    );
   }
 
   async getStaffBooking(
@@ -82,7 +93,11 @@ export class BookingsService {
   ) {
     await this.assertStaffActor(businessId, staffId, user);
     return this.requireBooking(
-      await this.bookingsRepository.findStaffBooking(businessId, staffId, bookingId),
+      await this.bookingsRepository.findStaffBooking(
+        businessId,
+        staffId,
+        bookingId,
+      ),
     );
   }
 
@@ -92,8 +107,14 @@ export class BookingsService {
     input: ChangeBookingInput,
   ) {
     const { booking, cancellationNoticeInMinutes } =
-      await this.bookingsRepository.getBookingCancellationContext(bookingId, user.sub);
-    assertBookingTransition({ currentStatus: booking.status, nextStatus: 'cancelled' });
+      await this.bookingsRepository.getBookingCancellationContext(
+        bookingId,
+        user.sub,
+      );
+    assertBookingTransition({
+      currentStatus: booking.status,
+      nextStatus: 'cancelled',
+    });
     assertCustomerCanChangeBooking({
       startsAt: booking.startsAt,
       now: new Date(),
@@ -113,7 +134,10 @@ export class BookingsService {
     startsAt: Date,
   ) {
     const { booking, cancellationNoticeInMinutes } =
-      await this.bookingsRepository.getBookingCancellationContext(bookingId, user.sub);
+      await this.bookingsRepository.getBookingCancellationContext(
+        bookingId,
+        user.sub,
+      );
     if (booking.status !== 'confirmed') {
       throw new ConflictError('Only confirmed bookings can be rescheduled');
     }
@@ -165,10 +189,13 @@ export class BookingsService {
     input: ChangeBookingInput,
   ) {
     await this.assertBusinessOwner(businessId, user);
-    const booking = await this.requireBooking(
+    const booking = this.requireBooking(
       await this.bookingsRepository.findBusinessBooking(businessId, bookingId),
     );
-    assertBookingTransition({ currentStatus: booking.status, nextStatus: 'cancelled' });
+    assertBookingTransition({
+      currentStatus: booking.status,
+      nextStatus: 'cancelled',
+    });
     return this.bookingsRepository.setStatus({
       bookingId,
       status: 'cancelled',
@@ -185,10 +212,17 @@ export class BookingsService {
     input: ChangeBookingInput,
   ) {
     await this.assertStaffActor(businessId, staffId, user);
-    const booking = await this.requireBooking(
-      await this.bookingsRepository.findStaffBooking(businessId, staffId, bookingId),
+    const booking = this.requireBooking(
+      await this.bookingsRepository.findStaffBooking(
+        businessId,
+        staffId,
+        bookingId,
+      ),
     );
-    assertBookingTransition({ currentStatus: booking.status, nextStatus: 'cancelled' });
+    assertBookingTransition({
+      currentStatus: booking.status,
+      nextStatus: 'cancelled',
+    });
     return this.bookingsRepository.setStatus({
       bookingId,
       status: 'cancelled',
@@ -197,11 +231,19 @@ export class BookingsService {
     });
   }
 
-  completeBusinessBooking(businessId: number, bookingId: number, user: JwtPayload) {
+  completeBusinessBooking(
+    businessId: number,
+    bookingId: number,
+    user: JwtPayload,
+  ) {
     return this.setManagerStatus(businessId, bookingId, user, 'completed');
   }
 
-  markBusinessBookingNoShow(businessId: number, bookingId: number, user: JwtPayload) {
+  markBusinessBookingNoShow(
+    businessId: number,
+    bookingId: number,
+    user: JwtPayload,
+  ) {
     return this.setManagerStatus(businessId, bookingId, user, 'no_show');
   }
 
@@ -211,7 +253,13 @@ export class BookingsService {
     bookingId: number,
     user: JwtPayload,
   ) {
-    return this.setStaffStatus(businessId, staffId, bookingId, user, 'completed');
+    return this.setStaffStatus(
+      businessId,
+      staffId,
+      bookingId,
+      user,
+      'completed',
+    );
   }
 
   markStaffBookingNoShow(
@@ -230,7 +278,11 @@ export class BookingsService {
     status: 'completed' | 'no_show',
   ) {
     await this.assertBusinessOwner(businessId, user);
-    return this.setStatusForCompletion(bookingId, { kind: 'owner', businessId }, status);
+    return this.setStatusForCompletion(
+      bookingId,
+      { kind: 'owner', businessId },
+      status,
+    );
   }
 
   private async setStaffStatus(
@@ -272,9 +324,14 @@ export class BookingsService {
     if (booking.status !== 'confirmed') {
       throw new ConflictError('Booking status transition is not allowed');
     }
-    assertBookingTransition({ currentStatus: booking.status, nextStatus: status });
+    assertBookingTransition({
+      currentStatus: booking.status,
+      nextStatus: status,
+    });
     if (booking.startsAt > new Date()) {
-      throw new ConflictError('A future booking cannot be completed or marked no-show');
+      throw new ConflictError(
+        'A future booking cannot be completed or marked no-show',
+      );
     }
     return this.bookingsRepository.setStatus({ bookingId, status, actorScope });
   }
@@ -282,11 +339,17 @@ export class BookingsService {
   private async assertBusinessOwner(businessId: number, user: JwtPayload) {
     const business = await this.businessesService.getBusinessById(businessId);
     if (business.ownerId !== user.sub) {
-      throw new ForbiddenException('Only the business owner can manage bookings');
+      throw new ForbiddenException(
+        'Only the business owner can manage bookings',
+      );
     }
   }
 
-  private async assertStaffActor(businessId: number, staffId: number, user: JwtPayload) {
+  private async assertStaffActor(
+    businessId: number,
+    staffId: number,
+    user: JwtPayload,
+  ) {
     const staff = await this.staffService.getStaffMember(staffId, businessId);
     if (staff.userId !== user.sub) {
       throw new ForbiddenException('Staff can manage only their own bookings');

@@ -29,7 +29,8 @@ export function generateBookingSlots({
   for (const interval of workingIntervals) {
     const intervalStart = interval.startsAt.getTime();
     const intervalEnd = interval.endsAt.getTime();
-    if (!Number.isFinite(intervalStart) || intervalEnd <= intervalStart) continue;
+    if (!Number.isFinite(intervalStart) || intervalEnd <= intervalStart)
+      continue;
 
     for (
       let startsAtMs = intervalStart;
@@ -46,9 +47,14 @@ export function generateBookingSlots({
       );
       if (overlapsUnavailable) continue;
 
-      slots.push({ startsAt: new Date(startsAtMs), endsAt: new Date(endsAtMs) });
+      slots.push({
+        startsAt: new Date(startsAtMs),
+        endsAt: new Date(endsAtMs),
+      });
     }
   }
 
-  return slots.sort((left, right) => left.startsAt.getTime() - right.startsAt.getTime());
+  return slots.sort(
+    (left, right) => left.startsAt.getTime() - right.startsAt.getTime(),
+  );
 }

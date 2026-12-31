@@ -6,7 +6,9 @@ import { DEFAULT_AVATAR_KEY } from '../storage/storage.constants.js';
 
 const AVATAR_PREFIX = 'avatars/';
 
-function resolveAvatarKey(value: string | null | undefined): string | undefined {
+function resolveAvatarKey(
+  value: string | null | undefined,
+): string | undefined {
   if (!value) {
     return undefined;
   }

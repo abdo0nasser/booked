@@ -89,9 +89,14 @@ export class StaffAvailabilityService {
     });
     const requestedDay = DateTime.fromISO(date, { zone: dayData.timezone });
     const requestedDayStart = requestedDay.startOf('day').toUTC().toJSDate();
-    const nextDayStart = requestedDay.plus({ days: 1 }).startOf('day').toUTC().toJSDate();
+    const nextDayStart = requestedDay
+      .plus({ days: 1 })
+      .startOf('day')
+      .toUTC()
+      .toJSDate();
     return slots.filter(
-      (slot) => slot.startsAt >= requestedDayStart && slot.startsAt < nextDayStart,
+      (slot) =>
+        slot.startsAt >= requestedDayStart && slot.startsAt < nextDayStart,
     );
   }
 }

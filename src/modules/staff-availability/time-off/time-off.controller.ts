@@ -68,11 +68,6 @@ export class TimeOffController {
     @Param('id', ParseIntPipe) timeOffId: number,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.timeOffService.delete(
-      businessId,
-      staffId,
-      user,
-      timeOffId,
-    );
+    return this.timeOffService.delete(businessId, staffId, user, timeOffId);
   }
 }

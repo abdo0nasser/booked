@@ -11,7 +11,7 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
   app.enableShutdownHooks();
   app.setGlobalPrefix('api');
-  
+
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();

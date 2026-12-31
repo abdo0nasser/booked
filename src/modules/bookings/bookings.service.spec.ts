@@ -10,7 +10,11 @@ describe('BookingsService authorization and lifecycle', () => {
   let businesses: BusinessesService;
   let staff: StaffService;
   let service: BookingsService;
-  const user = { sub: 41, email: 'customer@example.test', username: 'customer' };
+  const user = {
+    sub: 41,
+    email: 'customer@example.test',
+    username: 'customer',
+  };
   const booking = {
     id: 7,
     customerId: user.sub,
@@ -48,7 +52,9 @@ describe('BookingsService authorization and lifecycle', () => {
       getBusinessById: vi.fn().mockResolvedValue({ id: 8, ownerId: 41 }),
     } as unknown as BusinessesService;
     staff = {
-      getStaffMember: vi.fn().mockResolvedValue({ id: 9, businessId: 8, userId: 41 }),
+      getStaffMember: vi
+        .fn()
+        .mockResolvedValue({ id: 9, businessId: 8, userId: 41 }),
     } as unknown as StaffService;
     service = new BookingsService(repository, businesses, staff);
     vi.useFakeTimers();
@@ -80,24 +86,42 @@ describe('BookingsService authorization and lifecycle', () => {
 
   it('does not return a booking belonging to another customer', async () => {
     vi.mocked(repository.findCustomerBooking).mockResolvedValueOnce(undefined);
-    await expect(service.getCustomerBooking(user, 7)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getCustomerBooking(user, 7)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('does not reveal bookings for a business the owner does not manage', async () => {
-    vi.mocked(businesses.getBusinessById).mockResolvedValueOnce({ id: 8, ownerId: 99 } as never);
-    await expect(service.getBusinessBooking(8, 7, user)).rejects.toBeInstanceOf(ForbiddenException);
+    vi.mocked(businesses.getBusinessById).mockResolvedValueOnce({
+      id: 8,
+      ownerId: 99,
+    } as never);
+    await expect(service.getBusinessBooking(8, 7, user)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(repository.findBusinessBooking).not.toHaveBeenCalled();
   });
 
   it('does not reveal bookings for a different staff membership', async () => {
-    vi.mocked(staff.getStaffMember).mockResolvedValueOnce({ id: 9, businessId: 8, userId: 99 } as never);
-    await expect(service.getStaffBooking(8, 9, 7, user)).rejects.toBeInstanceOf(ForbiddenException);
+    vi.mocked(staff.getStaffMember).mockResolvedValueOnce({
+      id: 9,
+      businessId: 8,
+      userId: 99,
+    } as never);
+    await expect(service.getStaffBooking(8, 9, 7, user)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(repository.findStaffBooking).not.toHaveBeenCalled();
   });
 
   it('requires the caller to own the business for manager booking lists', async () => {
-    vi.mocked(businesses.getBusinessById).mockResolvedValueOnce({ id: 8, ownerId: 99 } as never);
-    await expect(service.listBusinessBookings(8, user, {})).rejects.toBeInstanceOf(ForbiddenException);
+    vi.mocked(businesses.getBusinessById).mockResolvedValueOnce({
+      id: 8,
+      ownerId: 99,
+    } as never);
+    await expect(
+      service.listBusinessBookings(8, user, {}),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(repository.findBusinessBookings).not.toHaveBeenCalled();
   });
 
@@ -108,8 +132,14 @@ describe('BookingsService authorization and lifecycle', () => {
   });
 
   it('rejects staff access if the requested staff membership belongs to another user', async () => {
-    vi.mocked(staff.getStaffMember).mockResolvedValueOnce({ id: 9, businessId: 8, userId: 99 } as never);
-    await expect(service.listStaffBookings(8, 9, user, {})).rejects.toBeInstanceOf(ForbiddenException);
+    vi.mocked(staff.getStaffMember).mockResolvedValueOnce({
+      id: 9,
+      businessId: 8,
+      userId: 99,
+    } as never);
+    await expect(
+      service.listStaffBookings(8, 9, user, {}),
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(repository.findStaffBookings).not.toHaveBeenCalled();
   });
 
@@ -179,7 +209,9 @@ describe('BookingsService authorization and lifecycle', () => {
       booking: { ...booking, startsAt: new Date('2031-01-01T12:00:01Z') },
       cancellationNoticeInMinutes: 60,
     });
-    await service.cancelCustomerBooking(user, 7, { cancellationReason: 'Changed plans' });
+    await service.cancelCustomerBooking(user, 7, {
+      cancellationReason: 'Changed plans',
+    });
     expect(repository.setStatus).toHaveBeenCalledWith({
       bookingId: 7,
       status: 'cancelled',
@@ -207,7 +239,11 @@ describe('BookingsService authorization and lifecycle', () => {
       cancellationNoticeInMinutes: 60,
     });
     await expect(
-      service.rescheduleCustomerBooking(user, 7, new Date('2031-01-01T14:00:00Z')),
+      service.rescheduleCustomerBooking(
+        user,
+        7,
+        new Date('2031-01-01T14:00:00Z'),
+      ),
     ).rejects.toThrow('Booking is inside the cancellation notice period');
     expect(repository.reschedule).not.toHaveBeenCalled();
   });
@@ -217,7 +253,12 @@ describe('BookingsService authorization and lifecycle', () => {
       ...booking,
       startsAt: new Date('2031-01-01T11:00:00Z'),
     });
-    await service.rescheduleBusinessBooking(8, 7, user, new Date('2031-01-01T14:00:00Z'));
+    await service.rescheduleBusinessBooking(
+      8,
+      7,
+      user,
+      new Date('2031-01-01T14:00:00Z'),
+    );
     expect(repository.reschedule).toHaveBeenCalledWith({
       bookingId: 7,
       startsAt: new Date('2031-01-01T14:00:00Z'),
@@ -236,7 +277,13 @@ describe('BookingsService authorization and lifecycle', () => {
   });
 
   it('allows assigned staff to reschedule after the customer cutoff', async () => {
-    await service.rescheduleStaffBooking(8, 9, 7, user, new Date('2031-01-01T14:00:00Z'));
+    await service.rescheduleStaffBooking(
+      8,
+      9,
+      7,
+      user,
+      new Date('2031-01-01T14:00:00Z'),
+    );
     expect(repository.reschedule).toHaveBeenCalledWith({
       bookingId: 7,
       startsAt: new Date('2031-01-01T14:00:00Z'),
@@ -246,9 +293,9 @@ describe('BookingsService authorization and lifecycle', () => {
 
   it('denies a manager action when the booking belongs to a different business', async () => {
     vi.mocked(repository.findBusinessBooking).mockResolvedValueOnce(undefined);
-    await expect(service.cancelBusinessBooking(8, 7, user, {})).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.cancelBusinessBooking(8, 7, user, {}),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(repository.setStatus).not.toHaveBeenCalled();
   });
 });

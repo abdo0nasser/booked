@@ -47,7 +47,11 @@ describe('booking policy', () => {
   });
 
   it('rejects transitions from terminal booking statuses', () => {
-    for (const currentStatus of ['cancelled', 'completed', 'no_show'] as const) {
+    for (const currentStatus of [
+      'cancelled',
+      'completed',
+      'no_show',
+    ] as const) {
       expect(() =>
         assertBookingTransition({ currentStatus, nextStatus: 'confirmed' }),
       ).toThrow('Booking status transition is not allowed');

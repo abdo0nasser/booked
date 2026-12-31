@@ -55,10 +55,7 @@ export class BusinessesService {
       throw new ForbiddenException('Only the owner can delete this business');
 
     await this.businessesRepository.deleteBusinessById(id, user.sub);
-    this.logger.log(
-      { actorId: user.sub, businessId: id },
-      'Business deleted',
-    );
+    this.logger.log({ actorId: user.sub, businessId: id }, 'Business deleted');
   }
 
   async updateBusiness(

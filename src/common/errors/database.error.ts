@@ -67,7 +67,10 @@ export class ForeignKeyViolationError extends DomainError {
 
 export class CheckConstraintError extends DomainError {
   readonly code = 'VALIDATION_ERROR';
-  constructor(message = 'Value violates a database constraint', original?: any) {
+  constructor(
+    message = 'Value violates a database constraint',
+    original?: any,
+  ) {
     super(message, original);
     this.name = 'CheckConstraintError';
   }

@@ -9,6 +9,8 @@ describe('mapDatabaseError', () => {
     });
 
     expect(mapped).toBeInstanceOf(ConflictError);
-    expect(mapped.message).toBe('This staff member already has a booking at that time');
+    expect(mapped.message).toBe(
+      'This staff member already has a booking at that time',
+    );
   });
 });

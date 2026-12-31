@@ -11,7 +11,11 @@ import { StaffModule } from '../staff/staff.module.js';
 
 @Module({
   imports: [BusinessesModule, StaffModule],
-  controllers: [BookingsController, BusinessBookingsController, StaffBookingsController],
+  controllers: [
+    BookingsController,
+    BusinessBookingsController,
+    StaffBookingsController,
+  ],
   providers: [BookingsService, BookingsRepository],
 })
 export class BookingsModule {}

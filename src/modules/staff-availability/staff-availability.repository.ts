@@ -158,8 +158,16 @@ export class StaffAvailabilityRepository {
           ? previousDate.toISODate()!
           : localDayStart.toISODate()!,
     }));
-    const queryStart = localDayStart.startOf('day').minus({ days: 2 }).toUTC().toJSDate();
-    const queryEnd = localDayStart.startOf('day').plus({ days: 3 }).toUTC().toJSDate();
+    const queryStart = localDayStart
+      .startOf('day')
+      .minus({ days: 2 })
+      .toUTC()
+      .toJSDate();
+    const queryEnd = localDayStart
+      .startOf('day')
+      .plus({ days: 3 })
+      .toUTC()
+      .toJSDate();
 
     const timeOffRecords = await this.db
       .select({ startsAt: timeOff.startsAt, endsAt: timeOff.endsAt })
@@ -179,9 +187,9 @@ export class StaffAvailabilityRepository {
         and(
           eq(bookings.businessId, businessId),
           eq(bookings.staffId, staffId),
-      eq(bookings.status, 'confirmed'),
-      lt(bookings.startsAt, queryEnd),
-      gt(bookings.endsAt, queryStart),
+          eq(bookings.status, 'confirmed'),
+          lt(bookings.startsAt, queryEnd),
+          gt(bookings.endsAt, queryStart),
         ),
       );
 

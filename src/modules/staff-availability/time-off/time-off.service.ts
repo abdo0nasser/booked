@@ -51,11 +51,7 @@ export class TimeOffService {
     return created;
   }
 
-  async getByStaffId(
-    businessId: number,
-    staffId: number,
-    user: JwtPayload,
-  ) {
+  async getByStaffId(businessId: number, staffId: number, user: JwtPayload) {
     const business = await this.businessService.getBusinessById(businessId);
     const staff = await this.staffService.getStaffMember(staffId, businessId);
 

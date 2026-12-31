@@ -7,7 +7,9 @@ describe('bookings schema', () => {
 
   it('stores booking instants as timezone-aware timestamps', () => {
     for (const name of ['starts_at', 'ends_at', 'cancelled_at']) {
-      const column = config.columns.find((candidate) => candidate.name === name);
+      const column = config.columns.find(
+        (candidate) => candidate.name === name,
+      );
       expect(
         (column as PgTimestamp | undefined)?.withTimezone,
         `${name} should be timezone-aware`,
@@ -21,5 +23,4 @@ describe('bookings schema', () => {
     expect(indexes).toContain('bookings_customer_id_starts_at_idx');
     expect(indexes).toContain('bookings_business_id_starts_at_idx');
   });
-
 });

@@ -63,7 +63,11 @@ export class BookingsController {
     @Param('bookingId', ParseIntPipe) bookingId: number,
     @Body() dto: RescheduleBookingDto,
   ) {
-    return this.bookingsService.rescheduleCustomerBooking(user, bookingId, dto.startsAt);
+    return this.bookingsService.rescheduleCustomerBooking(
+      user,
+      bookingId,
+      dto.startsAt,
+    );
   }
 }
 
@@ -97,7 +101,12 @@ export class BusinessBookingsController {
     @CurrentUser() user: JwtPayload,
     @Body() dto: ChangeBookingDto,
   ) {
-    return this.bookingsService.cancelBusinessBooking(businessId, bookingId, user, dto);
+    return this.bookingsService.cancelBusinessBooking(
+      businessId,
+      bookingId,
+      user,
+      dto,
+    );
   }
 
   @Patch(':bookingId/reschedule')
@@ -121,7 +130,11 @@ export class BusinessBookingsController {
     @Param('bookingId', ParseIntPipe) bookingId: number,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.bookingsService.completeBusinessBooking(businessId, bookingId, user);
+    return this.bookingsService.completeBusinessBooking(
+      businessId,
+      bookingId,
+      user,
+    );
   }
 
   @Patch(':bookingId/no-show')
@@ -130,7 +143,11 @@ export class BusinessBookingsController {
     @Param('bookingId', ParseIntPipe) bookingId: number,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.bookingsService.markBusinessBookingNoShow(businessId, bookingId, user);
+    return this.bookingsService.markBusinessBookingNoShow(
+      businessId,
+      bookingId,
+      user,
+    );
   }
 }
 
@@ -145,7 +162,12 @@ export class StaffBookingsController {
     @CurrentUser() user: JwtPayload,
     @Query() query: BookingListQueryDto,
   ) {
-    return this.bookingsService.listStaffBookings(businessId, staffId, user, query);
+    return this.bookingsService.listStaffBookings(
+      businessId,
+      staffId,
+      user,
+      query,
+    );
   }
 
   @Get(':bookingId')
@@ -155,7 +177,12 @@ export class StaffBookingsController {
     @Param('bookingId', ParseIntPipe) bookingId: number,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.bookingsService.getStaffBooking(businessId, staffId, bookingId, user);
+    return this.bookingsService.getStaffBooking(
+      businessId,
+      staffId,
+      bookingId,
+      user,
+    );
   }
 
   @Delete(':bookingId')

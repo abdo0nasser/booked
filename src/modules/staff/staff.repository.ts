@@ -81,7 +81,10 @@ export class StaffRepository {
           .select()
           .from(staffMembers)
           .where(
-            and(eq(staffMembers.id, id), eq(staffMembers.businessId, businessId)),
+            and(
+              eq(staffMembers.id, id),
+              eq(staffMembers.businessId, businessId),
+            ),
           )
           .for('update');
         if (!staff) return undefined;

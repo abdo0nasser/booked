@@ -5,4 +5,6 @@ export const rescheduleBookingSchema = z.strictObject({
   startsAt: z.coerce.date(),
 });
 
-export class RescheduleBookingDto extends createZodDto(rescheduleBookingSchema) {}
+export class RescheduleBookingDto extends createZodDto(
+  rescheduleBookingSchema,
+) {}
