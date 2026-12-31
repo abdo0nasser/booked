@@ -1,6 +1,5 @@
 import {
   ConflictException,
-  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -10,6 +9,7 @@ import { CreateBusinessDto } from './dto/create-business.dto.js';
 import { JwtPayload } from '../../common/interfaces/jwt-payload.js';
 import { UpdateBusinessDto } from './dto/update-business.dto.js';
 import { PaginationDto } from '../../common/pagination.dto.js';
+import { assertBusinessOwner } from '../../common/ownership.js';
 
 @Injectable()
 export class BusinessesService {
@@ -51,8 +51,11 @@ export class BusinessesService {
 
     if (!business) throw new NotFoundException('Business not found');
 
-    if (business.ownerId !== user.sub)
-      throw new ForbiddenException('Only the owner can delete this business');
+    assertBusinessOwner(
+      business,
+      user,
+      'Only the owner can delete this business',
+    );
 
     await this.businessesRepository.deleteBusinessById(id, user.sub);
     this.logger.log({ actorId: user.sub, businessId: id }, 'Business deleted');
@@ -69,9 +72,7 @@ export class BusinessesService {
       throw new NotFoundException('Business not found');
     }
 
-    if (business.ownerId !== user.sub) {
-      throw new ForbiddenException('Only the owner can update a business');
-    }
+    assertBusinessOwner(business, user, 'Only the owner can update a business');
 
     if (Object.entries(updateBusinessDto).length === 0) return business;
 
@@ -127,9 +128,11 @@ export class BusinessesService {
   private async assertBusinessOwner(id: number, user: JwtPayload) {
     const business = await this.businessesRepository.getBusinessById(id);
     if (!business) throw new NotFoundException('Business not found');
-    if (business.ownerId !== user.sub) {
-      throw new ForbiddenException('Only the owner can change business status');
-    }
+    assertBusinessOwner(
+      business,
+      user,
+      'Only the owner can change business status',
+    );
     return business;
   }
 
@@ -150,9 +153,14 @@ export class BusinessesService {
     return business;
   }
 
-  async listBusinesses(pagination: PaginationDto) {
-    const business = await this.businessesRepository.listBusinesses(pagination);
+  listBusinesses(pagination: PaginationDto) {
+    return this.businessesRepository.listBusinesses(pagination);
+  }
 
+  /** Like getBusinessById, but inactive businesses are reported as missing. */
+  async getActiveBusiness(id: number) {
+    const business = await this.getBusinessById(id);
+    if (!business.isActive) throw new NotFoundException('Business not found');
     return business;
   }
 }

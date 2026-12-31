@@ -1,9 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { WorkingHoursRepository } from './working-hours.repository.js';
 import { CreateOrUpdateWorkingHoursDto } from './dto/create-working-hours.dto.js';
 import { BusinessesService } from '../../businesses/businesses.service.js';
@@ -11,6 +6,7 @@ import { StaffService } from '../../staff/staff.service.js';
 import { StaffMember } from '../../../database/schema/staff-members.schema.js';
 import { Business } from '../../../database/schema/businesses.schema.js';
 import { JwtPayload } from '../../../common/interfaces/jwt-payload.js';
+import { assertBusinessOwner } from '../../../common/ownership.js';
 import {
   InactiveBusinessError,
   InactiveStaffError,
@@ -38,16 +34,10 @@ export class WorkingHoursService {
     this.assertCanManage(business, user);
     this.assertStaffActive(staff);
 
-    const createData = {
-      staffId,
-      weekday: createWorkingHoursDto.weekday,
-      startMinute: createWorkingHoursDto.startMinute,
-      durationMinutes: createWorkingHoursDto.durationMinutes,
-    };
-
+    const { weekday, startMinute, durationMinutes } = createWorkingHoursDto;
     const created = await this.workingHoursRepository.createWorkingHours(
       businessId,
-      createData,
+      { staffId, weekday, startMinute, durationMinutes },
     );
 
     this.logger.log(
@@ -59,11 +49,8 @@ export class WorkingHoursService {
   }
 
   async getByStaffId(businessId: number, staffId: number) {
-    const business = await this.businessService.getBusinessById(businessId);
-    if (!business.isActive) throw new NotFoundException('Business not found');
-
-    const staff = await this.staffService.getStaffMember(staffId, businessId);
-    if (!staff.isActive) throw new NotFoundException('Staff member not found');
+    await this.businessService.getActiveBusiness(businessId);
+    await this.staffService.getActiveStaffMember(staffId, businessId);
 
     return this.workingHoursRepository.getStaffWorkingHours(staffId);
   }
@@ -81,17 +68,11 @@ export class WorkingHoursService {
     this.assertCanManage(business, user);
     this.assertStaffActive(staff);
 
-    const updateData = {
-      weekday: updateWorkingHoursDto.weekday,
-      startMinute: updateWorkingHoursDto.startMinute,
-      durationMinutes: updateWorkingHoursDto.durationMinutes,
-    };
-
     const updated = await this.workingHoursRepository.updateWorkingHours(
       businessId,
       staffId,
       workingHoursId,
-      updateData,
+      updateWorkingHoursDto,
     );
 
     this.logger.log(
@@ -140,11 +121,11 @@ export class WorkingHoursService {
   }
 
   private assertCanManage(business: Business, user: JwtPayload): void {
-    if (business.ownerId !== user.sub) {
-      throw new ForbiddenException(
-        'Only the business owner can manage working hours',
-      );
-    }
+    assertBusinessOwner(
+      business,
+      user,
+      'Only the business owner can manage working hours',
+    );
   }
 
   private async assertBusinessActive(businessId: number): Promise<Business> {

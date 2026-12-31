@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import type { JwtPayload } from '../../common/interfaces/jwt-payload.js';
 import { ConflictError } from '../../common/errors/database.error.js';
+import { assertBusinessOwner } from '../../common/ownership.js';
 import {
   assertBookingTransition,
   assertCustomerCanChangeBooking,
@@ -338,11 +339,11 @@ export class BookingsService {
 
   private async assertBusinessOwner(businessId: number, user: JwtPayload) {
     const business = await this.businessesService.getBusinessById(businessId);
-    if (business.ownerId !== user.sub) {
-      throw new ForbiddenException(
-        'Only the business owner can manage bookings',
-      );
-    }
+    assertBusinessOwner(
+      business,
+      user,
+      'Only the business owner can manage bookings',
+    );
   }
 
   private async assertStaffActor(

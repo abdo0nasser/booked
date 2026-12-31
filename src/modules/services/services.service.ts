@@ -1,13 +1,9 @@
-import {
-  ForbiddenException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { BusinessesService } from '../businesses/businesses.service.js';
 import { StaffService } from '../staff/staff.service.js';
 import { ServicesRepository } from './services.repository.js';
 import type { JwtPayload } from '../../common/interfaces/jwt-payload.js';
+import { assertBusinessOwner } from '../../common/ownership.js';
 import type { CreateServiceDto } from './dto/create-service.dto.js';
 import type { UpdateServiceDto } from './dto/update-service.dto.js';
 
@@ -62,44 +58,12 @@ export class ServicesService {
     return updated;
   }
 
-  async activate(businessId: number, serviceId: number, user: JwtPayload) {
-    await this.assertOwner(businessId, user);
-    const current = await this.requireService(businessId, serviceId);
-    if (current.isActive) return current;
-
-    const service = await this.servicesRepository.setActive(
-      businessId,
-      serviceId,
-      true,
-    );
-    if (!service) throw new NotFoundException('Service not found');
-
-    this.logger.log(
-      { actorId: user.sub, businessId, serviceId },
-      'Service activated',
-    );
-
-    return service;
+  activate(businessId: number, serviceId: number, user: JwtPayload) {
+    return this.setActive(businessId, serviceId, user, true);
   }
 
-  async deactivate(businessId: number, serviceId: number, user: JwtPayload) {
-    await this.assertOwner(businessId, user);
-    const current = await this.requireService(businessId, serviceId);
-    if (!current.isActive) return current;
-
-    const service = await this.servicesRepository.setActive(
-      businessId,
-      serviceId,
-      false,
-    );
-    if (!service) throw new NotFoundException('Service not found');
-
-    this.logger.log(
-      { actorId: user.sub, businessId, serviceId },
-      'Service deactivated',
-    );
-
-    return service;
+  deactivate(businessId: number, serviceId: number, user: JwtPayload) {
+    return this.setActive(businessId, serviceId, user, false);
   }
 
   async delete(businessId: number, serviceId: number, user: JwtPayload) {
@@ -114,8 +78,7 @@ export class ServicesService {
   }
 
   async get(businessId: number, serviceId: number) {
-    const business = await this.businessesService.getBusinessById(businessId);
-    if (!business.isActive) throw new NotFoundException('Business not found');
+    await this.businessesService.getActiveBusiness(businessId);
     const service = await this.servicesRepository.findById(
       businessId,
       serviceId,
@@ -126,16 +89,13 @@ export class ServicesService {
   }
 
   async list(businessId: number) {
-    const business = await this.businessesService.getBusinessById(businessId);
-    if (!business.isActive) throw new NotFoundException('Business not found');
+    await this.businessesService.getActiveBusiness(businessId);
     return this.servicesRepository.listForBusiness(businessId);
   }
 
   async listForStaff(businessId: number, staffId: number) {
-    const business = await this.businessesService.getBusinessById(businessId);
-    if (!business.isActive) throw new NotFoundException('Business not found');
-    const staff = await this.staffService.getStaffMember(staffId, businessId);
-    if (!staff.isActive) throw new NotFoundException('Staff member not found');
+    await this.businessesService.getActiveBusiness(businessId);
+    await this.staffService.getActiveStaffMember(staffId, businessId);
     return this.servicesRepository.listForStaff(businessId, staffId);
   }
 
@@ -193,12 +153,36 @@ export class ServicesService {
 
   private async assertOwner(businessId: number, user: JwtPayload) {
     const business = await this.businessesService.getBusinessById(businessId);
-    if (business.ownerId !== user.sub) {
-      throw new ForbiddenException(
-        'Only the business owner can manage services',
-      );
-    }
-    return business;
+    assertBusinessOwner(
+      business,
+      user,
+      'Only the business owner can manage services',
+    );
+  }
+
+  private async setActive(
+    businessId: number,
+    serviceId: number,
+    user: JwtPayload,
+    isActive: boolean,
+  ) {
+    await this.assertOwner(businessId, user);
+    const current = await this.requireService(businessId, serviceId);
+    if (current.isActive === isActive) return current;
+
+    const service = await this.servicesRepository.setActive(
+      businessId,
+      serviceId,
+      isActive,
+    );
+    if (!service) throw new NotFoundException('Service not found');
+
+    this.logger.log(
+      { actorId: user.sub, businessId, serviceId },
+      isActive ? 'Service activated' : 'Service deactivated',
+    );
+
+    return service;
   }
 
   private async requireService(businessId: number, serviceId: number) {

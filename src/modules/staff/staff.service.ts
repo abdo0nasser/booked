@@ -9,6 +9,7 @@ import { JwtPayload } from '../../common/interfaces/jwt-payload.js';
 import { CreateStaffMemberDto } from './dto/create-staff-member.dto.js';
 import { UpdateStaffMemberDto } from './dto/update-staff-member.dto.js';
 import { BusinessesService } from '../businesses/businesses.service.js';
+import { assertBusinessOwner } from '../../common/ownership.js';
 
 @Injectable()
 export class StaffService {
@@ -50,11 +51,7 @@ export class StaffService {
     user: JwtPayload,
     updateStaffMemberDto: UpdateStaffMemberDto,
   ) {
-    const member = await this.assertStaffInBusiness(staffId, businessId);
-    const isOwner = await this.isOwner(businessId, user);
-    if (!isOwner && member.userId !== user.sub) {
-      throw new ForbiddenException('Not allowed to edit staff member');
-    }
+    await this.assertOwnerOrSelf(staffId, businessId, user);
 
     const updatedStaffMember = await this.staffRepository.updateStaffMember(
       staffId,
@@ -75,7 +72,6 @@ export class StaffService {
     return updatedStaffMember;
   }
 
-  // TODO: it needs to handle upcoming bookings (leave it until we create the bookings module)
   async deactivateStaffMember(
     staffId: number,
     businessId: number,
@@ -104,7 +100,6 @@ export class StaffService {
     return deactivatedStaffMember;
   }
 
-  // TODO: it needs to handle bookings (leave it until we create the bookings module)
   async activateStaffMember(
     staffId: number,
     businessId: number,
@@ -132,17 +127,12 @@ export class StaffService {
     return activatedStaffMember;
   }
 
-  // TODO: it needs to handle bookings (leave it until we create the bookings module)
   async deleteStaffMember(
     staffId: number,
     businessId: number,
     user: JwtPayload,
   ) {
-    const member = await this.assertStaffInBusiness(staffId, businessId);
-    const isOwner = await this.isOwner(businessId, user);
-    if (!isOwner && member.userId !== user.sub) {
-      throw new ForbiddenException('Not allowed to edit staff member');
-    }
+    await this.assertOwnerOrSelf(staffId, businessId, user);
 
     const deleted = await this.staffRepository.deleteStaffMember(
       staffId,
@@ -165,25 +155,33 @@ export class StaffService {
     return staffMember;
   }
 
-  async getBusinessStaff(businessId: number) {
-    const businessStaff =
-      await this.staffRepository.getBusinessStaff(businessId);
-
-    return businessStaff;
+  /** Like getStaffMember, but inactive staff are reported as missing. */
+  async getActiveStaffMember(staffId: number, businessId: number) {
+    const staff = await this.getStaffMember(staffId, businessId);
+    if (!staff.isActive) throw new NotFoundException('Staff member not found');
+    return staff;
   }
 
-  private async isOwner(businessId: number, user: JwtPayload) {
-    const business = await this.businessesService.getBusinessById(businessId);
-    if (!business) throw new NotFoundException('Business not found');
-    return business.ownerId === user.sub;
+  getBusinessStaff(businessId: number) {
+    return this.staffRepository.getBusinessStaff(businessId);
   }
 
   private async assertOwner(businessId: number, user: JwtPayload) {
     const business = await this.businessesService.getBusinessById(businessId);
-    if (business.ownerId !== user.sub) {
-      throw new ForbiddenException('Only the business owner can do this');
+    assertBusinessOwner(business, user, 'Only the business owner can do this');
+  }
+
+  /** Owners can manage any staff member; staff can manage only themselves. */
+  private async assertOwnerOrSelf(
+    staffId: number,
+    businessId: number,
+    user: JwtPayload,
+  ) {
+    const member = await this.assertStaffInBusiness(staffId, businessId);
+    const business = await this.businessesService.getBusinessById(businessId);
+    if (business.ownerId !== user.sub && member.userId !== user.sub) {
+      throw new ForbiddenException('Not allowed to edit staff member');
     }
-    return business;
   }
 
   private async assertStaffInBusiness(staffId: number, businessId: number) {

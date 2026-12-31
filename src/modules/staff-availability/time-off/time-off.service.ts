@@ -31,11 +31,7 @@ export class TimeOffService {
     const created = await this.timeOffRepository.createTimeOff(
       businessId,
       staffId,
-      {
-        workingHoursId: createTimeOffDto.workingHoursId,
-        date: createTimeOffDto.date,
-        reason: createTimeOffDto.reason,
-      },
+      createTimeOffDto,
     );
 
     this.logger.log(
@@ -76,11 +72,7 @@ export class TimeOffService {
       businessId,
       staffId,
       timeOffId,
-      {
-        workingHoursId: updateTimeOffDto.workingHoursId,
-        date: updateTimeOffDto.date,
-        reason: updateTimeOffDto.reason,
-      },
+      updateTimeOffDto,
     );
 
     this.logger.log(
