@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, gt, lt } from 'drizzle-orm';
-import { DateTime } from 'luxon';
 import { type Database } from '../../database/database.js';
 import { businesses } from '../../database/schema/businesses.schema.js';
 import { staffMembers } from '../../database/schema/staff-members.schema.js';
@@ -9,7 +8,7 @@ import { timeOff } from '../../database/schema/time-off.schema.js';
 import { services } from '../../database/schema/services.schema.js';
 import { staffServices } from '../../database/schema/staff-services.schema.js';
 import { bookings } from '../../database/schema/bookings.schema.js';
-import { ValidationError } from '../../common/errors/database.error.js';
+import { parseLocalDay } from './time-off/time-off-interval.js';
 
 @Injectable()
 export class StaffAvailabilityRepository {
@@ -129,10 +128,7 @@ export class StaffAvailabilityRepository {
     staffId: number,
     date: string,
   ) {
-    const localDayStart = DateTime.fromISO(date, { zone: timezone });
-    if (!localDayStart.isValid || localDayStart.toISODate() !== date) {
-      throw new ValidationError(`Invalid calendar date or timezone: ${date}`);
-    }
+    const localDayStart = parseLocalDay(date, timezone);
 
     const previousDate = localDayStart.minus({ days: 1 });
     const rawSessions = await this.db.query.workingHours.findMany({

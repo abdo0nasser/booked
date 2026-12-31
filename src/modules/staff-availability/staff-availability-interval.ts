@@ -1,8 +1,9 @@
-import { DateTime } from 'luxon';
 import type { TimeOff } from '../../database/schema/time-off.schema.js';
 import type { WorkingHours } from '../../database/schema/working-hours.schema.js';
-import { ValidationError } from '../../common/errors/database.error.js';
-import { deriveTimeOffInterval } from './time-off/time-off-interval.js';
+import {
+  deriveTimeOffInterval,
+  parseLocalDay,
+} from './time-off/time-off-interval.js';
 
 type AvailabilityWorkingHours = Pick<
   WorkingHours,
@@ -18,15 +19,6 @@ export interface AvailabilitySession {
   endsAt: Date;
 }
 
-function getLocalDate(date: string, timeZone: string): DateTime {
-  const requestedDate = DateTime.fromISO(date, { zone: timeZone });
-  if (!requestedDate.isValid || requestedDate.toISODate() !== date) {
-    throw new ValidationError(`Invalid calendar date or timezone: ${date}`);
-  }
-
-  return requestedDate.startOf('day');
-}
-
 export function expandDailyAvailability(
   date: string,
   sessions: AvailabilityWorkingHours[],
@@ -34,7 +26,7 @@ export function expandDailyAvailability(
   timeOff: AvailabilityTimeOff[],
   now: Date,
 ): AvailabilitySession[] {
-  const localDate = getLocalDate(date, timeZone);
+  const localDate = parseLocalDay(date, timeZone);
   const dateString = localDate.toISODate()!;
   const weekday = localDate.weekday % 7;
   const availability: AvailabilitySession[] = [];

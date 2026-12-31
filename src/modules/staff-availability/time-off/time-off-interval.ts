@@ -42,6 +42,18 @@ export function isCalendarDate(value: string): boolean {
   );
 }
 
+/**
+ * Parses a YYYY-MM-DD calendar date as midnight in `timeZone`. Throws a
+ * ValidationError for impossible dates and unknown time zones.
+ */
+export function parseLocalDay(date: string, timeZone: string): DateTime {
+  const localDay = DateTime.fromISO(date, { zone: timeZone });
+  if (!localDay.isValid || localDay.toISODate() !== date) {
+    throw new ValidationError(`Invalid calendar date or timezone: ${date}`);
+  }
+  return localDay.startOf('day');
+}
+
 export function deriveTimeOffInterval(
   date: string,
   session: WorkingHoursSession,

@@ -3,14 +3,22 @@ import { ValidationError } from '../../common/errors/database.error.js';
 import {
   deriveTimeOffInterval,
   isCalendarDate,
+  parseLocalDay,
 } from './time-off/time-off-interval.js';
 import { generateBookingSlots } from '../bookings/booking-slots.js';
-import { DateTime } from 'luxon';
 import {
   expandDailyAvailability,
   type AvailabilitySession,
 } from './staff-availability-interval.js';
 import { StaffAvailabilityRepository } from './staff-availability.repository.js';
+
+function assertCalendarDate(date: string): void {
+  if (!isCalendarDate(date)) {
+    throw new ValidationError(
+      'Date must be a real calendar date in YYYY-MM-DD format',
+    );
+  }
+}
 
 @Injectable()
 export class StaffAvailabilityService {
@@ -23,11 +31,7 @@ export class StaffAvailabilityService {
     staffId: number,
     date: string,
   ): Promise<AvailabilitySession[]> {
-    if (!isCalendarDate(date)) {
-      throw new ValidationError(
-        'Date must be a real calendar date in YYYY-MM-DD format',
-      );
-    }
+    assertCalendarDate(date);
 
     const dayData = await this.availabilityRepository.getStaffDayData(
       businessId,
@@ -50,11 +54,7 @@ export class StaffAvailabilityService {
     serviceId: number,
     date: string,
   ): Promise<Array<{ startsAt: Date; endsAt: Date }>> {
-    if (!isCalendarDate(date)) {
-      throw new ValidationError(
-        'Date must be a real calendar date in YYYY-MM-DD format',
-      );
-    }
+    assertCalendarDate(date);
 
     const dayData = await this.availabilityRepository.getServiceDayData(
       businessId,
@@ -87,7 +87,7 @@ export class StaffAvailabilityService {
       unavailableIntervals,
       now: new Date(),
     });
-    const requestedDay = DateTime.fromISO(date, { zone: dayData.timezone });
+    const requestedDay = parseLocalDay(date, dayData.timezone);
     const requestedDayStart = requestedDay.startOf('day').toUTC().toJSDate();
     const nextDayStart = requestedDay
       .plus({ days: 1 })
