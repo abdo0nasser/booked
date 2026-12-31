@@ -6,6 +6,7 @@ import { Pool } from 'pg';
 import { findConflictingWorkingHours } from '../../modules/staff-availability/working-hours/working-hours-overlap.js';
 import { deriveTimeOffInterval } from '../../modules/staff-availability/time-off/time-off-interval.js';
 import { hashPassword } from '../../utils/hashing.js';
+import type { Transaction } from '../transaction.js';
 import { relations } from '../schema/relations.js';
 import {
   authIdentities,
@@ -31,7 +32,7 @@ const pool = new Pool({ connectionString: databaseUrl });
 const db = drizzle({ client: pool, relations });
 
 async function upsertUser(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  tx: Transaction,
   data: {
     firstName: string;
     lastName: string;
@@ -69,7 +70,6 @@ async function upsertUser(
   return user;
 }
 
-type SeedTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type WorkingHoursSession = Pick<
   typeof workingHours.$inferInsert,
   'weekday' | 'startMinute' | 'durationMinutes'
@@ -89,7 +89,7 @@ function nextWeekdayDate(weekday: number, timeZone: string): string {
 }
 
 async function upsertWorkingHours(
-  tx: SeedTransaction,
+  tx: Transaction,
   staffId: number,
   sessions: WorkingHoursSession[],
 ): Promise<{ sessions: SeededWorkingHours[]; inserted: number }> {
@@ -136,7 +136,7 @@ async function upsertWorkingHours(
 }
 
 async function upsertTimeOff(
-  tx: SeedTransaction,
+  tx: Transaction,
   staffId: number,
   session: SeededWorkingHours,
   date: string,

@@ -24,19 +24,8 @@ export class UsersService {
     private readonly storage: StorageService,
   ) {}
 
-  async createUser(user: NewUser, passwordHash: string) {
-    return await this.userRepository.createUser(user, passwordHash);
-  }
-
-  async findUserById(id: number): Promise<User | undefined> {
-    const user = await this.userRepository.findUserById(id);
-
-    if (user) {
-      const avatarKey = resolveAvatarKey(user.avatarUrl) ?? DEFAULT_AVATAR_KEY;
-      user.avatarUrl = this.storage.url(avatarKey);
-    }
-
-    return user;
+  createUser(user: NewUser, passwordHash: string) {
+    return this.userRepository.createUser(user, passwordHash);
   }
 
   async uploadAvatar(
@@ -79,19 +68,17 @@ export class UsersService {
     return this.storage.url(key);
   }
 
-  async findUserByEmail(email: string): Promise<User | undefined> {
-    return await this.userRepository.findUserByEmail(email);
+  findUserByEmail(email: string): Promise<User | undefined> {
+    return this.userRepository.findUserByEmail(email);
   }
 
-  async updateLoginStatus(id: number, provider: 'password' | 'google') {
+  updateLoginStatus(id: number, provider: 'password' | 'google') {
     return this.userRepository.updateLoginStatus(id, provider);
   }
 
-  async findIdentityByEmail(
+  findIdentityByEmail(
     email: string,
   ): Promise<(User & { authIdentities: AuthIdentity[] }) | undefined> {
-    const userIdentity = await this.userRepository.findIdentityByEmail(email);
-
-    return userIdentity;
+    return this.userRepository.findIdentityByEmail(email);
   }
 }

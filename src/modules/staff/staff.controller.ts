@@ -28,13 +28,11 @@ export class StaffController {
     @Body() createStaffMemberDto: CreateStaffMemberDto,
     @CurrentUser() user: JwtPayload,
   ) {
-    const createdStaffMember = await this.staffService.addStaffMember(
+    return this.staffService.addStaffMember(
       businessId,
       user,
       createStaffMemberDto,
     );
-
-    return createdStaffMember;
   }
 
   @Patch(':staffId/activate')
@@ -43,13 +41,7 @@ export class StaffController {
     @Param('businessId', ParseIntPipe) businessId: number,
     @CurrentUser() user: JwtPayload,
   ) {
-    const activatedStaffMember = await this.staffService.activateStaffMember(
-      staffId,
-      businessId,
-      user,
-    );
-
-    return activatedStaffMember;
+    return this.staffService.activateStaffMember(staffId, businessId, user);
   }
 
   @Patch(':staffId/deactivate')
@@ -58,10 +50,7 @@ export class StaffController {
     @Param('businessId', ParseIntPipe) businessId: number,
     @CurrentUser() user: JwtPayload,
   ) {
-    const deactivatedStaffMember =
-      await this.staffService.deactivateStaffMember(staffId, businessId, user);
-
-    return deactivatedStaffMember;
+    return this.staffService.deactivateStaffMember(staffId, businessId, user);
   }
 
   @Patch(':staffId')
@@ -72,14 +61,12 @@ export class StaffController {
     @Body() updateStaffMemberDto: UpdateStaffMemberDto,
     @CurrentUser() user: JwtPayload,
   ) {
-    const updatedStaffMember = await this.staffService.updateStaffMember(
+    return this.staffService.updateStaffMember(
       staffId,
       businessId,
       user,
       updateStaffMemberDto,
     );
-
-    return updatedStaffMember;
   }
 
   @Delete(':staffId')
@@ -97,19 +84,13 @@ export class StaffController {
     @Param('staffId', ParseIntPipe) staffId: number,
     @Param('businessId', ParseIntPipe) businessId: number,
   ) {
-    const staffMember = await this.staffService.getStaffMember(
-      staffId,
-      businessId,
-    );
-
-    return staffMember;
+    return this.staffService.getStaffMember(staffId, businessId);
   }
 
   @Get()
   async getBusinessStaff(
     @Param('businessId', ParseIntPipe) businessId: number,
   ) {
-    const businessStaff = await this.staffService.getBusinessStaff(businessId);
-    return businessStaff;
+    return this.staffService.getBusinessStaff(businessId);
   }
 }
