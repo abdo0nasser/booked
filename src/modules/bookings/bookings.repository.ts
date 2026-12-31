@@ -9,7 +9,10 @@ import {
   ValidationError,
 } from '../../common/errors/database.error.js';
 import { businesses } from '../../database/schema/businesses.schema.js';
-import { bookings, type Bookings } from '../../database/schema/bookings.schema.js';
+import {
+  bookings,
+  type Bookings,
+} from '../../database/schema/bookings.schema.js';
 import { services } from '../../database/schema/services.schema.js';
 import { staffMembers } from '../../database/schema/staff-members.schema.js';
 import { staffServices } from '../../database/schema/staff-services.schema.js';
@@ -62,7 +65,8 @@ export class BookingsRepository {
             ),
           )
           .for('update');
-        if (!service) throw new NotFoundError('Service not found for staff member');
+        if (!service)
+          throw new NotFoundError('Service not found for staff member');
 
         const [assignment] = await tx
           .select({ id: staffServices.id })
@@ -74,7 +78,8 @@ export class BookingsRepository {
               eq(staffServices.serviceId, input.serviceId),
             ),
           );
-        if (!assignment) throw new NotFoundError('Service not found for staff member');
+        if (!assignment)
+          throw new NotFoundError('Service not found for staff member');
 
         const [staff] = await tx
           .select()
@@ -92,8 +97,13 @@ export class BookingsRepository {
         const endsAt = new Date(
           input.startsAt.getTime() + durationInMinutes * 60_000,
         );
-        if (!Number.isFinite(input.startsAt.getTime()) || endsAt <= input.startsAt) {
-          throw new ValidationError('Booking start time or service duration is invalid');
+        if (
+          !Number.isFinite(input.startsAt.getTime()) ||
+          endsAt <= input.startsAt
+        ) {
+          throw new ValidationError(
+            'Booking start time or service duration is invalid',
+          );
         }
         if (input.startsAt <= new Date()) {
           throw new ConflictError('Booking start time must be in the future');
@@ -104,9 +114,16 @@ export class BookingsRepository {
           .from(workingHours)
           .where(eq(workingHours.staffId, input.staffId));
         if (
-          !isWithinWorkingHours(sessions, business.timezone, input.startsAt, endsAt)
+          !isWithinWorkingHours(
+            sessions,
+            business.timezone,
+            input.startsAt,
+            endsAt,
+          )
         ) {
-          throw new ConflictError('Booking must fit within the staff working hours');
+          throw new ConflictError(
+            'Booking must fit within the staff working hours',
+          );
         }
 
         const [timeOffConflict] = await tx
@@ -159,103 +176,51 @@ export class BookingsRepository {
   }): Promise<Bookings> {
     try {
       return await this.db.transaction(async (tx) => {
-        const actorConditions = [eq(bookings.id, input.bookingId)];
-        if (input.actorScope.kind === 'customer') {
-          actorConditions.push(eq(bookings.customerId, input.actorScope.customerId));
-        } else {
-          actorConditions.push(eq(bookings.businessId, input.actorScope.businessId));
-          if (input.actorScope.kind === 'staff') {
-            actorConditions.push(eq(bookings.staffId, input.actorScope.staffId));
-          }
-        }
-
-        let [booking] = await tx
-          .select()
-          .from(bookings)
-          .where(and(...actorConditions));
-        if (!booking) throw new NotFoundError('Booking not found');
-        const bookingSnapshot = booking;
-        let [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, bookingSnapshot.businessId))
-          .for('update');
+        const { booking, business, staff, service } =
+          await this.lockBookingContext(
+            tx,
+            this.scopeConditions(input.bookingId, input.actorScope),
+            { withService: true },
+          );
         if (!business) throw new NotFoundError('Business not found');
-        const [service] = await tx
-          .select()
-          .from(services)
-          .where(
-            and(
-              eq(services.id, bookingSnapshot.serviceId),
-              eq(services.businessId, bookingSnapshot.businessId),
-              eq(services.isActive, true),
-            ),
-          )
-          .for('update');
-        if (!service) throw new ConflictError('Booking service is no longer available');
+        if (!service)
+          throw new ConflictError('Booking service is no longer available');
         const [assignment] = await tx
           .select({ id: staffServices.id })
           .from(staffServices)
           .where(
             and(
-              eq(staffServices.businessId, bookingSnapshot.businessId),
-              eq(staffServices.staffId, bookingSnapshot.staffId),
-              eq(staffServices.serviceId, bookingSnapshot.serviceId),
+              eq(staffServices.businessId, booking.businessId),
+              eq(staffServices.staffId, booking.staffId),
+              eq(staffServices.serviceId, booking.serviceId),
             ),
           );
-        if (!assignment) throw new ConflictError('Booking service is no longer available');
-        let [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(
-            and(
-              eq(staffMembers.id, bookingSnapshot.staffId),
-              eq(staffMembers.businessId, bookingSnapshot.businessId),
-            ),
-          )
-          .for('update');
+        if (!assignment)
+          throw new ConflictError('Booking service is no longer available');
         if (!staff) throw new NotFoundError('Staff member not found');
-        [booking] = await tx
-          .select()
-          .from(bookings)
-          .where(and(...actorConditions))
-          .for('update');
-        if (!booking) throw new NotFoundError('Booking not found');
-        [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, booking.businessId))
-          .for('update');
-        if (!business) throw new NotFoundError('Booking not found');
-        [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(and(eq(staffMembers.id, booking.staffId), eq(staffMembers.businessId, booking.businessId)))
-          .for('update');
-        if (!staff) throw new NotFoundError('Staff member not found');
-        [booking] = await tx
-          .select()
-          .from(bookings)
-          .where(and(...actorConditions))
-          .for('update');
-        if (!booking) throw new NotFoundError('Booking not found');
         if (booking.status !== 'confirmed') {
           throw new ConflictError('Only confirmed bookings can be rescheduled');
         }
         if (input.actorScope.kind === 'customer') {
           const cutoffAt = new Date(
-            booking.startsAt.getTime() - business.cancellationNoticeInMinutes * 60_000,
+            booking.startsAt.getTime() -
+              business.cancellationNoticeInMinutes * 60_000,
           );
           if (new Date() >= cutoffAt) {
-            throw new ConflictError('Booking is inside the cancellation notice period');
+            throw new ConflictError(
+              'Booking is inside the cancellation notice period',
+            );
           }
         }
-        if (!Number.isFinite(input.startsAt.getTime()) || input.startsAt <= new Date()) {
+        if (
+          !Number.isFinite(input.startsAt.getTime()) ||
+          input.startsAt <= new Date()
+        ) {
           throw new ValidationError('Booking start time must be in the future');
         }
 
-        if (!business?.isActive) throw new NotFoundError('Business not found');
-        if (!staff?.isActive) throw new NotFoundError('Staff member not found');
+        if (!business.isActive) throw new NotFoundError('Business not found');
+        if (!staff.isActive) throw new NotFoundError('Staff member not found');
         const endsAt = new Date(
           input.startsAt.getTime() + service.durationInMinutes * 60_000,
         );
@@ -264,9 +229,16 @@ export class BookingsRepository {
           .from(workingHours)
           .where(eq(workingHours.staffId, booking.staffId));
         if (
-          !isWithinWorkingHours(sessions, business.timezone, input.startsAt, endsAt)
+          !isWithinWorkingHours(
+            sessions,
+            business.timezone,
+            input.startsAt,
+            endsAt,
+          )
         ) {
-          throw new ConflictError('Booking must fit within the staff working hours');
+          throw new ConflictError(
+            'Booking must fit within the staff working hours',
+          );
         }
 
         const [timeOffConflict] = await tx
@@ -280,7 +252,8 @@ export class BookingsRepository {
             ),
           )
           .limit(1);
-        if (timeOffConflict) throw new ConflictError('Booking overlaps staff time off');
+        if (timeOffConflict)
+          throw new ConflictError('Booking overlaps staff time off');
 
         const [updated] = await tx
           .update(bookings)
@@ -308,70 +281,25 @@ export class BookingsRepository {
     cancellationReason?: string | null;
   }): Promise<Bookings> {
     try {
-      const conditions = [eq(bookings.id, input.bookingId)];
-      if (input.actorScope.kind === 'customer') {
-        conditions.push(eq(bookings.customerId, input.actorScope.customerId));
-      } else {
-        conditions.push(eq(bookings.businessId, input.actorScope.businessId));
-        if (input.actorScope.kind === 'staff') {
-          conditions.push(eq(bookings.staffId, input.actorScope.staffId));
-        }
-      }
-
       return await this.db.transaction(async (tx) => {
-        let [booking] = await tx
-          .select()
-          .from(bookings)
-          .where(and(...conditions));
-        if (!booking) throw new NotFoundError('Booking not found');
-        const bookingSnapshot = booking;
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, bookingSnapshot.businessId))
-          .for('update');
-        let [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(
-            and(
-              eq(staffMembers.id, bookingSnapshot.staffId),
-              eq(staffMembers.businessId, bookingSnapshot.businessId),
-            ),
-          )
-          .for('update');
+        const { booking, business, staff } = await this.lockBookingContext(
+          tx,
+          this.scopeConditions(input.bookingId, input.actorScope),
+          { withService: false },
+        );
         if (!business || !staff) throw new NotFoundError('Booking not found');
-        [booking] = await tx
-          .select()
-          .from(bookings)
-          .where(and(...conditions))
-          .for('update');
-        if (!booking) throw new NotFoundError('Booking not found');
-        [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(
-            and(
-              eq(staffMembers.id, booking.staffId),
-              eq(staffMembers.businessId, booking.businessId),
-            ),
-          )
-          .for('update');
-        if (!staff) throw new NotFoundError('Booking not found');
         if (
           input.actorScope.kind === 'customer' &&
           input.status === 'cancelled'
         ) {
-          const [policyBusiness] = await tx
-            .select()
-            .from(businesses)
-            .where(eq(businesses.id, booking.businessId));
-          if (!policyBusiness) throw new NotFoundError('Booking not found');
           const cutoffAt = new Date(
-            booking.startsAt.getTime() - policyBusiness.cancellationNoticeInMinutes * 60_000,
+            booking.startsAt.getTime() -
+              business.cancellationNoticeInMinutes * 60_000,
           );
           if (new Date() >= cutoffAt) {
-            throw new ConflictError('Booking is inside the cancellation notice period');
+            throw new ConflictError(
+              'Booking is inside the cancellation notice period',
+            );
           }
         }
         if (
@@ -384,7 +312,9 @@ export class BookingsRepository {
           (input.status === 'completed' || input.status === 'no_show') &&
           booking.startsAt > new Date()
         ) {
-          throw new ConflictError('A future booking cannot be completed or marked no-show');
+          throw new ConflictError(
+            'A future booking cannot be completed or marked no-show',
+          );
         }
         const [updated] = await tx
           .update(bookings)
@@ -402,16 +332,14 @@ export class BookingsRepository {
         return updated;
       });
     } catch (error) {
-      if (error instanceof ConflictError || error instanceof NotFoundError) throw error;
+      if (error instanceof ConflictError || error instanceof NotFoundError)
+        throw error;
       throw mapDatabaseError(error);
     }
   }
 
   findCustomerBookings(customerId: number, filters: BookingListFilters = {}) {
-    return this.listScoped(
-      [eq(bookings.customerId, customerId)],
-      filters,
-    );
+    return this.listScoped([eq(bookings.customerId, customerId)], filters);
   }
 
   findBusinessBookings(businessId: number, filters: BookingListFilters = {}) {
@@ -433,11 +361,13 @@ export class BookingsRepository {
     customerId: number,
     bookingId: number,
   ): Promise<Bookings | undefined> {
-      const [booking] = await this.db
-        .select()
-        .from(bookings)
-        .where(and(eq(bookings.id, bookingId), eq(bookings.customerId, customerId)))
-        .limit(1);
+    const [booking] = await this.db
+      .select()
+      .from(bookings)
+      .where(
+        and(eq(bookings.id, bookingId), eq(bookings.customerId, customerId)),
+      )
+      .limit(1);
     return booking;
   }
 
@@ -448,7 +378,9 @@ export class BookingsRepository {
     const [booking] = await this.db
       .select()
       .from(bookings)
-      .where(and(eq(bookings.id, bookingId), eq(bookings.businessId, businessId)))
+      .where(
+        and(eq(bookings.id, bookingId), eq(bookings.businessId, businessId)),
+      )
       .limit(1);
     return booking;
   }
@@ -483,19 +415,81 @@ export class BookingsRepository {
       })
       .from(bookings)
       .innerJoin(businesses, eq(bookings.businessId, businesses.id))
-      .where(and(eq(bookings.id, bookingId), eq(bookings.customerId, customerId)))
+      .where(
+        and(eq(bookings.id, bookingId), eq(bookings.customerId, customerId)),
+      )
       .limit(1);
     if (!result) throw new NotFoundError('Booking not found');
     return result;
   }
 
-  async getBookingStatus(bookingId: number) {
-    const [booking] = await this.db
+  private scopeConditions(bookingId: number, scope: BookingActorScope) {
+    const conditions = [eq(bookings.id, bookingId)];
+    if (scope.kind === 'customer') {
+      conditions.push(eq(bookings.customerId, scope.customerId));
+    } else {
+      conditions.push(eq(bookings.businessId, scope.businessId));
+      if (scope.kind === 'staff') {
+        conditions.push(eq(bookings.staffId, scope.staffId));
+      }
+    }
+    return conditions;
+  }
+
+  /**
+   * Locks the rows a booking mutation depends on, always in the order
+   * business -> service (optional) -> staff -> booking. This matches the order
+   * used by `create` and by schedule/service mutations so they serialize
+   * instead of deadlocking. The booking is first read unlocked only to learn
+   * which parent rows to lock, then re-read under lock.
+   */
+  private async lockBookingContext(
+    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+    conditions: ReturnType<typeof eq>[],
+    options: { withService: boolean },
+  ) {
+    const [snapshot] = await tx
       .select()
       .from(bookings)
-      .where(eq(bookings.id, bookingId))
-      .limit(1);
-    return booking;
+      .where(and(...conditions));
+    if (!snapshot) throw new NotFoundError('Booking not found');
+
+    const [business] = await tx
+      .select()
+      .from(businesses)
+      .where(eq(businesses.id, snapshot.businessId))
+      .for('update');
+    const [service] = options.withService
+      ? await tx
+          .select()
+          .from(services)
+          .where(
+            and(
+              eq(services.id, snapshot.serviceId),
+              eq(services.businessId, snapshot.businessId),
+              eq(services.isActive, true),
+            ),
+          )
+          .for('update')
+      : [undefined];
+    const [staff] = await tx
+      .select()
+      .from(staffMembers)
+      .where(
+        and(
+          eq(staffMembers.id, snapshot.staffId),
+          eq(staffMembers.businessId, snapshot.businessId),
+        ),
+      )
+      .for('update');
+    const [booking] = await tx
+      .select()
+      .from(bookings)
+      .where(and(...conditions))
+      .for('update');
+    if (!booking) throw new NotFoundError('Booking not found');
+
+    return { booking, business, service, staff };
   }
 
   private listScoped(
