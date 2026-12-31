@@ -130,15 +130,3 @@ export function mapDatabaseError(err: any): DomainError {
 
   return new DatabaseError('Database error', err);
 }
-
-export default {
-  DatabaseError,
-  UniqueConstraintError,
-  ConflictError,
-  NotFoundError,
-  ValidationError,
-  ForeignKeyViolationError,
-  CheckConstraintError,
-  NotNullViolationError,
-  mapDatabaseError,
-};
