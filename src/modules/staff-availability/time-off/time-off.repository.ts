@@ -12,8 +12,11 @@ import {
   InactiveBusinessError,
   InactiveStaffError,
 } from '../../../common/errors/inactive.error.js';
-import { businesses } from '../../../database/schema/businesses.schema.js';
-import { staffMembers } from '../../../database/schema/staff-members.schema.js';
+import {
+  lockBusiness,
+  lockStaffMember,
+  type Transaction,
+} from '../../../database/transaction.js';
 import { workingHours } from '../../../database/schema/working-hours.schema.js';
 import {
   NewTimeOff,
@@ -162,16 +165,12 @@ export class TimeOffRepository {
   }
 
   private async lockActiveBusinessAndStaff(
-    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+    tx: Transaction,
     businessId: number,
     staffId: number,
     action: 'record' | 'update',
   ) {
-    const [business] = await tx
-      .select()
-      .from(businesses)
-      .where(eq(businesses.id, businessId))
-      .for('update');
+    const business = await lockBusiness(tx, businessId);
 
     if (!business) throw new NotFoundError('Business not found');
     if (!business.isActive) {
@@ -180,16 +179,7 @@ export class TimeOffRepository {
       );
     }
 
-    const [staff] = await tx
-      .select()
-      .from(staffMembers)
-      .where(
-        and(
-          eq(staffMembers.id, staffId),
-          eq(staffMembers.businessId, businessId),
-        ),
-      )
-      .for('update');
+    const staff = await lockStaffMember(tx, businessId, staffId);
 
     if (!staff) throw new NotFoundError('Staff member not found');
     if (!staff.isActive) {
@@ -202,7 +192,7 @@ export class TimeOffRepository {
   }
 
   private async lockSession(
-    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+    tx: Transaction,
     staffId: number,
     workingHoursId: number,
   ) {
@@ -243,7 +233,7 @@ export class TimeOffRepository {
   }
 
   private async assertNoOverlap(
-    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+    tx: Transaction,
     staffId: number,
     startsAt: Date,
     endsAt: Date,
@@ -273,7 +263,7 @@ export class TimeOffRepository {
   }
 
   private async assertNoConfirmedBookingOverlap(
-    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+    tx: Transaction,
     staffId: number,
     startsAt: Date,
     endsAt: Date,

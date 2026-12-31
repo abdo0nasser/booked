@@ -2,27 +2,16 @@
   "version": "8",
   "dialect": "postgres",
   "id": "fd7325e8-2336-4e8e-9043-e622fdd6aab4",
-  "prevIds": [
-    "f800b03d-d57b-48f2-a056-a77c207ec0e2"
-  ],
+  "prevIds": ["f800b03d-d57b-48f2-a056-a77c207ec0e2"],
   "ddl": [
     {
-      "values": [
-        "sick",
-        "vacation",
-        "personal"
-      ],
+      "values": ["sick", "vacation", "personal"],
       "name": "time_off_reason",
       "entityType": "enums",
       "schema": "public"
     },
     {
-      "values": [
-        "confirmed",
-        "completed",
-        "cancelled",
-        "no_show"
-      ],
+      "values": ["confirmed", "completed", "cancelled", "no_show"],
       "name": "booking_status",
       "entityType": "enums",
       "schema": "public"
@@ -1391,14 +1380,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "user_id"
-      ],
+      "columns": ["user_id"],
       "schemaTo": "public",
       "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "name": "auth_identities_user_id_users_id_fkey",
@@ -1408,14 +1393,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "owner_id"
-      ],
+      "columns": ["owner_id"],
       "schemaTo": "public",
       "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "businesses_owner_id_users_id_fkey",
@@ -1425,14 +1406,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "business_id"
-      ],
+      "columns": ["business_id"],
       "schemaTo": "public",
       "tableTo": "businesses",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "services_business_id_businesses_id_fkey",
@@ -1442,14 +1419,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "business_id"
-      ],
+      "columns": ["business_id"],
       "schemaTo": "public",
       "tableTo": "businesses",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "staff_members_business_id_businesses_id_fkey",
@@ -1459,14 +1432,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "user_id"
-      ],
+      "columns": ["user_id"],
       "schemaTo": "public",
       "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "staff_members_user_id_users_id_fkey",
@@ -1476,14 +1445,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "service_id"
-      ],
+      "columns": ["service_id"],
       "schemaTo": "public",
       "tableTo": "services",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "staff_services_service_id_services_id_fkey",
@@ -1493,14 +1458,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "staff_id"
-      ],
+      "columns": ["staff_id"],
       "schemaTo": "public",
       "tableTo": "staff_members",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "staff_services_staff_id_staff_members_id_fkey",
@@ -1510,14 +1471,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "business_id"
-      ],
+      "columns": ["business_id"],
       "schemaTo": "public",
       "tableTo": "businesses",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "staff_services_business_id_businesses_id_fkey",
@@ -1527,16 +1484,10 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "business_id",
-        "staff_id"
-      ],
+      "columns": ["business_id", "staff_id"],
       "schemaTo": "public",
       "tableTo": "staff_members",
-      "columnsTo": [
-        "business_id",
-        "id"
-      ],
+      "columnsTo": ["business_id", "id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "staff_services_business_staff_fk",
@@ -1546,16 +1497,10 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "business_id",
-        "service_id"
-      ],
+      "columns": ["business_id", "service_id"],
       "schemaTo": "public",
       "tableTo": "services",
-      "columnsTo": [
-        "business_id",
-        "id"
-      ],
+      "columnsTo": ["business_id", "id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "staff_services_business_service_fk",
@@ -1565,14 +1510,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "staff_id"
-      ],
+      "columns": ["staff_id"],
       "schemaTo": "public",
       "tableTo": "staff_members",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "working_hours_staff_id_staff_members_id_fkey",
@@ -1582,14 +1523,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "staff_id"
-      ],
+      "columns": ["staff_id"],
       "schemaTo": "public",
       "tableTo": "staff_members",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "time_off_staff_id_staff_members_id_fkey",
@@ -1599,16 +1536,10 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "staff_id",
-        "working_hours_id"
-      ],
+      "columns": ["staff_id", "working_hours_id"],
       "schemaTo": "public",
       "tableTo": "working_hours",
-      "columnsTo": [
-        "staff_id",
-        "id"
-      ],
+      "columnsTo": ["staff_id", "id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "time_off_staff_working_hours_fk",
@@ -1618,14 +1549,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "customer_id"
-      ],
+      "columns": ["customer_id"],
       "schemaTo": "public",
       "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "bookings_customer_id_users_id_fkey",
@@ -1635,14 +1562,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "business_id"
-      ],
+      "columns": ["business_id"],
       "schemaTo": "public",
       "tableTo": "businesses",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "bookings_business_id_businesses_id_fkey",
@@ -1652,14 +1575,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "staff_id"
-      ],
+      "columns": ["staff_id"],
       "schemaTo": "public",
       "tableTo": "staff_members",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "bookings_staff_id_staff_members_id_fkey",
@@ -1669,14 +1588,10 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "service_id"
-      ],
+      "columns": ["service_id"],
       "schemaTo": "public",
       "tableTo": "services",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "bookings_service_id_services_id_fkey",
@@ -1686,16 +1601,10 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "business_id",
-        "staff_id"
-      ],
+      "columns": ["business_id", "staff_id"],
       "schemaTo": "public",
       "tableTo": "staff_members",
-      "columnsTo": [
-        "business_id",
-        "id"
-      ],
+      "columnsTo": ["business_id", "id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "bookings_business_staff_fk",
@@ -1705,16 +1614,10 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "business_id",
-        "service_id"
-      ],
+      "columns": ["business_id", "service_id"],
       "schemaTo": "public",
       "tableTo": "services",
-      "columnsTo": [
-        "business_id",
-        "id"
-      ],
+      "columnsTo": ["business_id", "id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "name": "bookings_business_service_fk",
@@ -1723,9 +1626,7 @@
       "table": "bookings"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "auth_identities_pkey",
       "schema": "public",
@@ -1733,9 +1634,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "users_pkey",
       "schema": "public",
@@ -1743,9 +1642,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "businesses_pkey",
       "schema": "public",
@@ -1753,9 +1650,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "services_pkey",
       "schema": "public",
@@ -1763,9 +1658,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "staff_members_pkey",
       "schema": "public",
@@ -1773,9 +1666,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "staff_services_pkey",
       "schema": "public",
@@ -1783,9 +1674,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "working_hours_pkey",
       "schema": "public",
@@ -1793,9 +1682,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "time_off_pkey",
       "schema": "public",
@@ -1803,9 +1690,7 @@
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "bookings_pkey",
       "schema": "public",
@@ -1814,10 +1699,7 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "provider",
-        "provider_user_id"
-      ],
+      "columns": ["provider", "provider_user_id"],
       "nullsNotDistinct": false,
       "name": "auth_identities_provider_subject_uq",
       "entityType": "uniques",
@@ -1826,10 +1708,7 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "user_id",
-        "provider"
-      ],
+      "columns": ["user_id", "provider"],
       "nullsNotDistinct": false,
       "name": "auth_identities_user_provider_uq",
       "entityType": "uniques",
@@ -1838,10 +1717,7 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "business_id",
-        "id"
-      ],
+      "columns": ["business_id", "id"],
       "nullsNotDistinct": false,
       "name": "services_business_id_id_unique",
       "entityType": "uniques",
@@ -1850,10 +1726,7 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "business_id",
-        "name"
-      ],
+      "columns": ["business_id", "name"],
       "nullsNotDistinct": false,
       "name": "services_business_id_name_unique",
       "entityType": "uniques",
@@ -1862,10 +1735,7 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "business_id",
-        "id"
-      ],
+      "columns": ["business_id", "id"],
       "nullsNotDistinct": false,
       "name": "staff_business_id_id_unique",
       "entityType": "uniques",
@@ -1874,10 +1744,7 @@
     },
     {
       "nameExplicit": true,
-      "columns": [
-        "staff_id",
-        "id"
-      ],
+      "columns": ["staff_id", "id"],
       "nullsNotDistinct": false,
       "name": "working_hours_staff_id_id_unique",
       "entityType": "uniques",
@@ -1886,9 +1753,7 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "username"
-      ],
+      "columns": ["username"],
       "nullsNotDistinct": false,
       "name": "users_username_key",
       "schema": "public",
@@ -1897,9 +1762,7 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "email"
-      ],
+      "columns": ["email"],
       "nullsNotDistinct": false,
       "name": "users_email_key",
       "schema": "public",
@@ -1908,9 +1771,7 @@
     },
     {
       "nameExplicit": false,
-      "columns": [
-        "handle"
-      ],
+      "columns": ["handle"],
       "nullsNotDistinct": false,
       "name": "businesses_handle_key",
       "schema": "public",

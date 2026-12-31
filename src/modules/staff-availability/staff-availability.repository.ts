@@ -16,76 +16,17 @@ export class StaffAvailabilityRepository {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   async getStaffDayData(businessId: number, staffId: number, date: string) {
-    const [business] = await this.db
-      .select()
-      .from(businesses)
-      .where(eq(businesses.id, businessId));
+    const business = await this.requireActiveBusinessAndStaff(
+      businessId,
+      staffId,
+    );
+    const { sessions, timeOff } = await this.loadDayAvailability(
+      business.timezone,
+      staffId,
+      date,
+    );
 
-    if (!business || !business.isActive) {
-      throw new NotFoundException('Business not found');
-    }
-
-    const [staff] = await this.db
-      .select()
-      .from(staffMembers)
-      .where(
-        and(
-          eq(staffMembers.id, staffId),
-          eq(staffMembers.businessId, businessId),
-        ),
-      );
-
-    if (!staff || !staff.isActive) {
-      throw new NotFoundException('Staff member not found');
-    }
-
-    const localDayStart = DateTime.fromISO(date, { zone: business.timezone });
-    if (!localDayStart.isValid || localDayStart.toISODate() !== date) {
-      throw new ValidationError(`Invalid calendar date or timezone: ${date}`);
-    }
-    const previousDate = localDayStart.minus({ days: 1 });
-    const rawSessions = await this.db.query.workingHours.findMany({
-      where: {
-        staffId,
-        weekday: { in: [previousDate.weekday % 7, localDayStart.weekday % 7] },
-      },
-      orderBy: { startMinute: 'asc' },
-    });
-    const sessions = rawSessions.map((session) => ({
-      ...session,
-      sessionDate:
-        session.weekday === previousDate.weekday % 7
-          ? previousDate.toISODate()!
-          : localDayStart.toISODate()!,
-    }));
-
-    const timeOffStart = localDayStart
-      .startOf('day')
-      .minus({ days: 2 })
-      .toUTC()
-      .toJSDate();
-    const timeOffEnd = localDayStart
-      .startOf('day')
-      .plus({ days: 3 })
-      .toUTC()
-      .toJSDate();
-
-    const timeOffRecords = await this.db
-      .select({ startsAt: timeOff.startsAt, endsAt: timeOff.endsAt })
-      .from(timeOff)
-      .where(
-        and(
-          eq(timeOff.staffId, staffId),
-          lt(timeOff.startsAt, timeOffEnd),
-          gt(timeOff.endsAt, timeOffStart),
-        ),
-      );
-
-    return {
-      timezone: business.timezone,
-      sessions,
-      timeOff: timeOffRecords,
-    };
+    return { timezone: business.timezone, sessions, timeOff };
   }
 
   async getServiceDayData(
@@ -94,27 +35,10 @@ export class StaffAvailabilityRepository {
     serviceId: number,
     date: string,
   ) {
-    const [business] = await this.db
-      .select()
-      .from(businesses)
-      .where(eq(businesses.id, businessId));
-
-    if (!business || !business.isActive) {
-      throw new NotFoundException('Business not found');
-    }
-
-    const [staff] = await this.db
-      .select()
-      .from(staffMembers)
-      .where(
-        and(
-          eq(staffMembers.id, staffId),
-          eq(staffMembers.businessId, businessId),
-        ),
-      );
-    if (!staff || !staff.isActive) {
-      throw new NotFoundException('Staff member not found');
-    }
+    const business = await this.requireActiveBusinessAndStaff(
+      businessId,
+      staffId,
+    );
 
     const [service] = await this.db
       .select({ durationInMinutes: services.durationInMinutes })
@@ -138,7 +62,74 @@ export class StaffAvailabilityRepository {
       throw new NotFoundException('Service not found for staff member');
     }
 
-    const localDayStart = DateTime.fromISO(date, { zone: business.timezone });
+    const { sessions, timeOff, window } = await this.loadDayAvailability(
+      business.timezone,
+      staffId,
+      date,
+    );
+
+    const bookingRecords = await this.db
+      .select({ startsAt: bookings.startsAt, endsAt: bookings.endsAt })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.businessId, businessId),
+          eq(bookings.staffId, staffId),
+          eq(bookings.status, 'confirmed'),
+          lt(bookings.startsAt, window.end),
+          gt(bookings.endsAt, window.start),
+        ),
+      );
+
+    return {
+      timezone: business.timezone,
+      durationInMinutes: service.durationInMinutes,
+      sessions,
+      timeOff,
+      bookings: bookingRecords,
+    };
+  }
+
+  private async requireActiveBusinessAndStaff(
+    businessId: number,
+    staffId: number,
+  ) {
+    const [business] = await this.db
+      .select()
+      .from(businesses)
+      .where(eq(businesses.id, businessId));
+    if (!business || !business.isActive) {
+      throw new NotFoundException('Business not found');
+    }
+
+    const [staff] = await this.db
+      .select()
+      .from(staffMembers)
+      .where(
+        and(
+          eq(staffMembers.id, staffId),
+          eq(staffMembers.businessId, businessId),
+        ),
+      );
+    if (!staff || !staff.isActive) {
+      throw new NotFoundException('Staff member not found');
+    }
+
+    return business;
+  }
+
+  /**
+   * Loads the working-hours sessions that can cover the local `date` (that
+   * day's sessions plus overnight sessions that started the day before) and
+   * the time off around it. `window` is the UTC range that was queried, so
+   * callers can query other tables over the same range.
+   */
+  private async loadDayAvailability(
+    timezone: string,
+    staffId: number,
+    date: string,
+  ) {
+    const localDayStart = DateTime.fromISO(date, { zone: timezone });
     if (!localDayStart.isValid || localDayStart.toISODate() !== date) {
       throw new ValidationError(`Invalid calendar date or timezone: ${date}`);
     }
@@ -158,47 +149,22 @@ export class StaffAvailabilityRepository {
           ? previousDate.toISODate()!
           : localDayStart.toISODate()!,
     }));
-    const queryStart = localDayStart
-      .startOf('day')
-      .minus({ days: 2 })
-      .toUTC()
-      .toJSDate();
-    const queryEnd = localDayStart
-      .startOf('day')
-      .plus({ days: 3 })
-      .toUTC()
-      .toJSDate();
 
+    const window = {
+      start: localDayStart.startOf('day').minus({ days: 2 }).toUTC().toJSDate(),
+      end: localDayStart.startOf('day').plus({ days: 3 }).toUTC().toJSDate(),
+    };
     const timeOffRecords = await this.db
       .select({ startsAt: timeOff.startsAt, endsAt: timeOff.endsAt })
       .from(timeOff)
       .where(
         and(
           eq(timeOff.staffId, staffId),
-          lt(timeOff.startsAt, queryEnd),
-          gt(timeOff.endsAt, queryStart),
+          lt(timeOff.startsAt, window.end),
+          gt(timeOff.endsAt, window.start),
         ),
       );
 
-    const bookingRecords = await this.db
-      .select({ startsAt: bookings.startsAt, endsAt: bookings.endsAt })
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.businessId, businessId),
-          eq(bookings.staffId, staffId),
-          eq(bookings.status, 'confirmed'),
-          lt(bookings.startsAt, queryEnd),
-          gt(bookings.endsAt, queryStart),
-        ),
-      );
-
-    return {
-      timezone: business.timezone,
-      durationInMinutes: service.durationInMinutes,
-      sessions,
-      timeOff: timeOffRecords,
-      bookings: bookingRecords,
-    };
+    return { sessions, timeOff: timeOffRecords, window };
   }
 }

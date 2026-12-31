@@ -11,8 +11,11 @@ import {
   InactiveBusinessError,
   InactiveStaffError,
 } from '../../../common/errors/inactive.error.js';
-import { businesses } from '../../../database/schema/businesses.schema.js';
-import { staffMembers } from '../../../database/schema/staff-members.schema.js';
+import {
+  lockBusiness,
+  lockStaffMember,
+  type Transaction,
+} from '../../../database/transaction.js';
 import { bookings } from '../../../database/schema/bookings.schema.js';
 import {
   NewWorkingHours,
@@ -28,11 +31,7 @@ export class WorkingHoursRepository {
   async createWorkingHours(businessId: number, data: NewWorkingHours) {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
+        const business = await lockBusiness(tx, businessId);
 
         if (!business) throw new NotFoundError('Business not found');
         if (!business.isActive) {
@@ -41,16 +40,7 @@ export class WorkingHoursRepository {
           );
         }
 
-        const [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(
-            and(
-              eq(staffMembers.id, data.staffId),
-              eq(staffMembers.businessId, businessId),
-            ),
-          )
-          .for('update');
+        const staff = await lockStaffMember(tx, businessId, data.staffId);
 
         if (!staff) throw new NotFoundError('Staff member not found');
         if (!staff.isActive) {
@@ -100,11 +90,7 @@ export class WorkingHoursRepository {
   ) {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
+        const business = await lockBusiness(tx, businessId);
 
         if (!business) throw new NotFoundError('Business not found');
         if (!business.isActive) {
@@ -113,16 +99,7 @@ export class WorkingHoursRepository {
           );
         }
 
-        const [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(
-            and(
-              eq(staffMembers.id, staffId),
-              eq(staffMembers.businessId, businessId),
-            ),
-          )
-          .for('update');
+        const staff = await lockStaffMember(tx, businessId, staffId);
 
         if (!staff) throw new NotFoundError('Staff member not found');
         if (!staff.isActive) {
@@ -204,22 +181,9 @@ export class WorkingHoursRepository {
   ) {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
+        const business = await lockBusiness(tx, businessId);
         if (!business) throw new NotFoundError('Business not found');
-        const [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(
-            and(
-              eq(staffMembers.id, staffId),
-              eq(staffMembers.businessId, businessId),
-            ),
-          )
-          .for('update');
+        const staff = await lockStaffMember(tx, businessId, staffId);
         if (!staff) throw new NotFoundError('Staff member not found');
 
         const [target] = await tx
@@ -261,7 +225,7 @@ export class WorkingHoursRepository {
   }
 
   private async assertConfirmedBookingsRemainCovered(
-    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+    tx: Transaction,
     timezone: string,
     staffId: number,
     sessions: Array<{

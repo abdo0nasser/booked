@@ -1,21 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Database } from '../../database/database.js';
 import {
   ConflictError,
   mapDatabaseError,
 } from '../../common/errors/database.error.js';
 import { InactiveBusinessError } from '../../common/errors/inactive.error.js';
-import { businesses } from '../../database/schema/businesses.schema.js';
+import {
+  hasConfirmedFutureBooking,
+  lockBusiness,
+  lockService,
+  lockStaffMember,
+} from '../../database/transaction.js';
 import {
   services,
   type NewService,
   type Service,
 } from '../../database/schema/services.schema.js';
-import { staffMembers } from '../../database/schema/staff-members.schema.js';
 import { staffServices } from '../../database/schema/staff-services.schema.js';
-import { bookings } from '../../database/schema/bookings.schema.js';
 
 @Injectable()
 export class ServicesRepository {
@@ -27,11 +30,7 @@ export class ServicesRepository {
   ): Promise<Service> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
+        const business = await lockBusiness(tx, businessId);
         if (!business?.isActive) {
           throw new InactiveBusinessError(
             'Cannot add services to an inactive business',
@@ -57,23 +56,8 @@ export class ServicesRepository {
   ): Promise<Service | undefined> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
-        if (!business) return undefined;
-        const [service] = await tx
-          .select()
-          .from(services)
-          .where(
-            and(
-              eq(services.businessId, businessId),
-              eq(services.id, serviceId),
-            ),
-          )
-          .for('update');
-        if (!service) return undefined;
+        if (!(await lockBusiness(tx, businessId))) return undefined;
+        if (!(await lockService(tx, businessId, serviceId))) return undefined;
         const [updated] = await tx
           .update(services)
           .set(data)
@@ -98,23 +82,9 @@ export class ServicesRepository {
   ): Promise<Service | undefined> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
+        const business = await lockBusiness(tx, businessId);
         if (!business) return undefined;
-        const [service] = await tx
-          .select()
-          .from(services)
-          .where(
-            and(
-              eq(services.businessId, businessId),
-              eq(services.id, serviceId),
-            ),
-          )
-          .for('update');
-        if (!service) return undefined;
+        if (!(await lockService(tx, businessId, serviceId))) return undefined;
         if (isActive && !business.isActive) {
           throw new InactiveBusinessError(
             'Cannot activate a service while the business is inactive',
@@ -142,38 +112,9 @@ export class ServicesRepository {
   async delete(businessId: number, serviceId: number): Promise<boolean> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
-        if (!business) return false;
-
-        const [service] = await tx
-          .select()
-          .from(services)
-          .where(
-            and(
-              eq(services.businessId, businessId),
-              eq(services.id, serviceId),
-            ),
-          )
-          .for('update');
-        if (!service) return false;
-
-        const [futureBooking] = await tx
-          .select({ id: bookings.id })
-          .from(bookings)
-          .where(
-            and(
-              eq(bookings.businessId, businessId),
-              eq(bookings.serviceId, serviceId),
-              eq(bookings.status, 'confirmed'),
-              gt(bookings.endsAt, new Date()),
-            ),
-          )
-          .limit(1);
-        if (futureBooking) {
+        if (!(await lockBusiness(tx, businessId))) return false;
+        if (!(await lockService(tx, businessId, serviceId))) return false;
+        if (await hasConfirmedFutureBooking(tx, { businessId, serviceId })) {
           throw new ConflictError(
             'Cannot delete a service with confirmed future bookings',
           );
@@ -246,40 +187,16 @@ export class ServicesRepository {
   async assignToStaff(businessId: number, staffId: number, serviceId: number) {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
+        const business = await lockBusiness(tx, businessId);
         if (!business?.isActive) {
           throw new InactiveBusinessError(
             'Cannot assign services while the business is inactive',
           );
         }
 
-        const [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(
-            and(
-              eq(staffMembers.id, staffId),
-              eq(staffMembers.businessId, businessId),
-            ),
-          )
-          .for('update');
-        if (!staff) return undefined;
-
-        const [service] = await tx
-          .select()
-          .from(services)
-          .where(
-            and(
-              eq(services.id, serviceId),
-              eq(services.businessId, businessId),
-            ),
-          )
-          .for('update');
-        if (!service) return undefined;
+        const service = await lockService(tx, businessId, serviceId);
+        const staff = await lockStaffMember(tx, businessId, staffId);
+        if (!staff || !service) return undefined;
         if (!service.isActive || !staff.isActive) {
           throw new ConflictError(
             'Cannot assign an inactive service or staff member',
@@ -310,48 +227,17 @@ export class ServicesRepository {
   ): Promise<boolean> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
-        if (!business) return false;
-        const [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(
-            and(
-              eq(staffMembers.businessId, businessId),
-              eq(staffMembers.id, staffId),
-            ),
-          )
-          .for('update');
-        if (!staff) return false;
-        const [service] = await tx
-          .select()
-          .from(services)
-          .where(
-            and(
-              eq(services.businessId, businessId),
-              eq(services.id, serviceId),
-            ),
-          )
-          .for('update');
-        if (!service) return false;
-        const [futureBooking] = await tx
-          .select({ id: bookings.id })
-          .from(bookings)
-          .where(
-            and(
-              eq(bookings.businessId, businessId),
-              eq(bookings.staffId, staffId),
-              eq(bookings.serviceId, serviceId),
-              eq(bookings.status, 'confirmed'),
-              gt(bookings.endsAt, new Date()),
-            ),
-          )
-          .limit(1);
-        if (futureBooking) {
+        if (!(await lockBusiness(tx, businessId))) return false;
+        const service = await lockService(tx, businessId, serviceId);
+        const staff = await lockStaffMember(tx, businessId, staffId);
+        if (!staff || !service) return false;
+        if (
+          await hasConfirmedFutureBooking(tx, {
+            businessId,
+            staffId,
+            serviceId,
+          })
+        ) {
           throw new ConflictError(
             'Cannot unassign a service with confirmed future bookings',
           );

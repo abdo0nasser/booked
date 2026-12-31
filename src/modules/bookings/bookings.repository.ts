@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { type Database } from '../../database/database.js';
+import {
+  lockBusiness,
+  lockService,
+  lockStaffMember,
+  type Transaction,
+} from '../../database/transaction.js';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, eq, gte, gt, lt, lte } from 'drizzle-orm';
 import {
@@ -13,8 +19,6 @@ import {
   bookings,
   type Bookings,
 } from '../../database/schema/bookings.schema.js';
-import { services } from '../../database/schema/services.schema.js';
-import { staffMembers } from '../../database/schema/staff-members.schema.js';
 import { staffServices } from '../../database/schema/staff-services.schema.js';
 import { timeOff } from '../../database/schema/time-off.schema.js';
 import { workingHours } from '../../database/schema/working-hours.schema.js';
@@ -47,50 +51,33 @@ export class BookingsRepository {
   }): Promise<Bookings> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, input.businessId))
-          .for('update');
+        const business = await lockBusiness(tx, input.businessId);
         if (!business?.isActive) throw new NotFoundError('Business not found');
 
-        const [service] = await tx
-          .select()
-          .from(services)
-          .where(
-            and(
-              eq(services.id, input.serviceId),
-              eq(services.businessId, input.businessId),
-              eq(services.isActive, true),
-            ),
-          )
-          .for('update');
-        if (!service)
+        const service = await lockService(
+          tx,
+          input.businessId,
+          input.serviceId,
+        );
+        if (!service?.isActive)
           throw new NotFoundError('Service not found for staff member');
 
-        const [assignment] = await tx
-          .select({ id: staffServices.id })
-          .from(staffServices)
-          .where(
-            and(
-              eq(staffServices.businessId, input.businessId),
-              eq(staffServices.staffId, input.staffId),
-              eq(staffServices.serviceId, input.serviceId),
-            ),
-          );
-        if (!assignment)
+        if (
+          !(await this.isServiceAssigned(
+            tx,
+            input.businessId,
+            input.staffId,
+            input.serviceId,
+          ))
+        ) {
           throw new NotFoundError('Service not found for staff member');
+        }
 
-        const [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(
-            and(
-              eq(staffMembers.id, input.staffId),
-              eq(staffMembers.businessId, input.businessId),
-            ),
-          )
-          .for('update');
+        const staff = await lockStaffMember(
+          tx,
+          input.businessId,
+          input.staffId,
+        );
         if (!staff?.isActive) throw new NotFoundError('Staff member not found');
 
         const durationInMinutes = service.durationInMinutes;
@@ -109,37 +96,12 @@ export class BookingsRepository {
           throw new ConflictError('Booking start time must be in the future');
         }
 
-        const sessions = await tx
-          .select()
-          .from(workingHours)
-          .where(eq(workingHours.staffId, input.staffId));
-        if (
-          !isWithinWorkingHours(
-            sessions,
-            business.timezone,
-            input.startsAt,
-            endsAt,
-          )
-        ) {
-          throw new ConflictError(
-            'Booking must fit within the staff working hours',
-          );
-        }
-
-        const [timeOffConflict] = await tx
-          .select({ id: timeOff.id })
-          .from(timeOff)
-          .where(
-            and(
-              eq(timeOff.staffId, input.staffId),
-              lt(timeOff.startsAt, endsAt),
-              gt(timeOff.endsAt, input.startsAt),
-            ),
-          )
-          .limit(1);
-        if (timeOffConflict) {
-          throw new ConflictError('Booking overlaps staff time off');
-        }
+        await this.assertSlotIsBookable(tx, {
+          staffId: input.staffId,
+          timezone: business.timezone,
+          startsAt: input.startsAt,
+          endsAt,
+        });
 
         const [created] = await tx
           .insert(bookings)
@@ -185,18 +147,16 @@ export class BookingsRepository {
         if (!business) throw new NotFoundError('Business not found');
         if (!service)
           throw new ConflictError('Booking service is no longer available');
-        const [assignment] = await tx
-          .select({ id: staffServices.id })
-          .from(staffServices)
-          .where(
-            and(
-              eq(staffServices.businessId, booking.businessId),
-              eq(staffServices.staffId, booking.staffId),
-              eq(staffServices.serviceId, booking.serviceId),
-            ),
-          );
-        if (!assignment)
+        if (
+          !(await this.isServiceAssigned(
+            tx,
+            booking.businessId,
+            booking.staffId,
+            booking.serviceId,
+          ))
+        ) {
           throw new ConflictError('Booking service is no longer available');
+        }
         if (!staff) throw new NotFoundError('Staff member not found');
         if (booking.status !== 'confirmed') {
           throw new ConflictError('Only confirmed bookings can be rescheduled');
@@ -224,36 +184,12 @@ export class BookingsRepository {
         const endsAt = new Date(
           input.startsAt.getTime() + service.durationInMinutes * 60_000,
         );
-        const sessions = await tx
-          .select()
-          .from(workingHours)
-          .where(eq(workingHours.staffId, booking.staffId));
-        if (
-          !isWithinWorkingHours(
-            sessions,
-            business.timezone,
-            input.startsAt,
-            endsAt,
-          )
-        ) {
-          throw new ConflictError(
-            'Booking must fit within the staff working hours',
-          );
-        }
-
-        const [timeOffConflict] = await tx
-          .select({ id: timeOff.id })
-          .from(timeOff)
-          .where(
-            and(
-              eq(timeOff.staffId, booking.staffId),
-              lt(timeOff.startsAt, endsAt),
-              gt(timeOff.endsAt, input.startsAt),
-            ),
-          )
-          .limit(1);
-        if (timeOffConflict)
-          throw new ConflictError('Booking overlaps staff time off');
+        await this.assertSlotIsBookable(tx, {
+          staffId: booking.staffId,
+          timezone: business.timezone,
+          startsAt: input.startsAt,
+          endsAt,
+        });
 
         const [updated] = await tx
           .update(bookings)
@@ -423,6 +359,62 @@ export class BookingsRepository {
     return result;
   }
 
+  private async isServiceAssigned(
+    tx: Transaction,
+    businessId: number,
+    staffId: number,
+    serviceId: number,
+  ): Promise<boolean> {
+    const [assignment] = await tx
+      .select({ id: staffServices.id })
+      .from(staffServices)
+      .where(
+        and(
+          eq(staffServices.businessId, businessId),
+          eq(staffServices.staffId, staffId),
+          eq(staffServices.serviceId, serviceId),
+        ),
+      );
+    return assignment !== undefined;
+  }
+
+  /**
+   * Shared by create and reschedule: the interval must fit one working-hours
+   * session and must not overlap the staff member's time off. Overlap with
+   * other bookings is enforced by the database exclusion constraint.
+   */
+  private async assertSlotIsBookable(
+    tx: Transaction,
+    slot: { staffId: number; timezone: string; startsAt: Date; endsAt: Date },
+  ) {
+    const sessions = await tx
+      .select()
+      .from(workingHours)
+      .where(eq(workingHours.staffId, slot.staffId));
+    if (
+      !isWithinWorkingHours(sessions, slot.timezone, slot.startsAt, slot.endsAt)
+    ) {
+      throw new ConflictError(
+        'Booking must fit within the staff working hours',
+      );
+    }
+
+    const [timeOffConflict] = await tx
+      .select({ id: timeOff.id })
+      .from(timeOff)
+      .where(
+        and(
+          eq(timeOff.staffId, slot.staffId),
+          lt(timeOff.startsAt, slot.endsAt),
+          gt(timeOff.endsAt, slot.startsAt),
+        ),
+      )
+      .limit(1);
+    if (timeOffConflict) {
+      throw new ConflictError('Booking overlaps staff time off');
+    }
+  }
+
   private scopeConditions(bookingId: number, scope: BookingActorScope) {
     const conditions = [eq(bookings.id, bookingId)];
     if (scope.kind === 'customer') {
@@ -444,7 +436,7 @@ export class BookingsRepository {
    * which parent rows to lock, then re-read under lock.
    */
   private async lockBookingContext(
-    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+    tx: Transaction,
     conditions: ReturnType<typeof eq>[],
     options: { withService: boolean },
   ) {
@@ -454,34 +446,15 @@ export class BookingsRepository {
       .where(and(...conditions));
     if (!snapshot) throw new NotFoundError('Booking not found');
 
-    const [business] = await tx
-      .select()
-      .from(businesses)
-      .where(eq(businesses.id, snapshot.businessId))
-      .for('update');
-    const [service] = options.withService
-      ? await tx
-          .select()
-          .from(services)
-          .where(
-            and(
-              eq(services.id, snapshot.serviceId),
-              eq(services.businessId, snapshot.businessId),
-              eq(services.isActive, true),
-            ),
-          )
-          .for('update')
-      : [undefined];
-    const [staff] = await tx
-      .select()
-      .from(staffMembers)
-      .where(
-        and(
-          eq(staffMembers.id, snapshot.staffId),
-          eq(staffMembers.businessId, snapshot.businessId),
-        ),
-      )
-      .for('update');
+    const business = await lockBusiness(tx, snapshot.businessId);
+    const service = options.withService
+      ? await lockService(tx, snapshot.businessId, snapshot.serviceId)
+      : undefined;
+    const staff = await lockStaffMember(
+      tx,
+      snapshot.businessId,
+      snapshot.staffId,
+    );
     const [booking] = await tx
       .select()
       .from(bookings)
@@ -489,7 +462,12 @@ export class BookingsRepository {
       .for('update');
     if (!booking) throw new NotFoundError('Booking not found');
 
-    return { booking, business, service, staff };
+    return {
+      booking,
+      business,
+      service: service?.isActive ? service : undefined,
+      staff,
+    };
   }
 
   private listScoped(

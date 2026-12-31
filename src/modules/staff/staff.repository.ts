@@ -6,7 +6,7 @@ import {
   StaffMember,
   staffMembers,
 } from '../../database/schema/staff-members.schema.js';
-import { businesses } from '../../database/schema/businesses.schema.js';
+import { lockBusiness, lockStaffMember } from '../../database/transaction.js';
 import { mapDatabaseError } from '../../common/errors/database.error.js';
 import { InactiveBusinessError } from '../../common/errors/inactive.error.js';
 import { and, eq } from 'drizzle-orm';
@@ -18,11 +18,7 @@ export class StaffRepository {
   async addStaffMember(data: NewStaffMember): Promise<StaffMember> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, data.businessId))
-          .for('update');
+        const business = await lockBusiness(tx, data.businessId);
 
         if (!business?.isActive) {
           throw new InactiveBusinessError(
@@ -71,23 +67,9 @@ export class StaffRepository {
   ): Promise<StaffMember | undefined> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
+        const business = await lockBusiness(tx, businessId);
         if (!business) return undefined;
-        const [staff] = await tx
-          .select()
-          .from(staffMembers)
-          .where(
-            and(
-              eq(staffMembers.id, id),
-              eq(staffMembers.businessId, businessId),
-            ),
-          )
-          .for('update');
-        if (!staff) return undefined;
+        if (!(await lockStaffMember(tx, businessId, id))) return undefined;
         const [deactivatedStaffMember] = await tx
           .update(staffMembers)
           .set({ isActive: false })
@@ -106,11 +88,7 @@ export class StaffRepository {
   ): Promise<StaffMember> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [business] = await tx
-          .select()
-          .from(businesses)
-          .where(eq(businesses.id, businessId))
-          .for('update');
+        const business = await lockBusiness(tx, businessId);
 
         if (!business?.isActive) {
           throw new InactiveBusinessError(
