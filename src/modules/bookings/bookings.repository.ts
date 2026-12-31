@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { type Database } from '../../database/database.js';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, eq, gte, gt, lt, lte } from 'drizzle-orm';
-import { DateTime } from 'luxon';
 import {
   ConflictError,
   mapDatabaseError,
@@ -16,7 +15,7 @@ import { staffMembers } from '../../database/schema/staff-members.schema.js';
 import { staffServices } from '../../database/schema/staff-services.schema.js';
 import { timeOff } from '../../database/schema/time-off.schema.js';
 import { workingHours } from '../../database/schema/working-hours.schema.js';
-import { deriveTimeOffInterval } from '../staff-availability/time-off/time-off-interval.js';
+import { isWithinWorkingHours } from './booking-working-hours.js';
 
 export interface BookingListFilters {
   from?: Date;
@@ -100,43 +99,13 @@ export class BookingsRepository {
           throw new ConflictError('Booking start time must be in the future');
         }
 
-        const localStart = DateTime.fromJSDate(input.startsAt, {
-          zone: business.timezone,
-        });
-        const localEnd = DateTime.fromJSDate(endsAt, { zone: business.timezone });
-        const firstSessionDay = localStart.startOf('day').minus({ days: 1 });
-        const lastSessionDay = localEnd.minus({ milliseconds: 1 }).startOf('day');
-        let day = firstSessionDay;
-        let containedInWorkingHours = false;
-
-        while (day <= lastSessionDay) {
-          const sessions = await tx
-            .select()
-            .from(workingHours)
-            .where(
-              and(
-                eq(workingHours.staffId, input.staffId),
-                eq(workingHours.weekday, day.weekday % 7),
-              ),
-            );
-          for (const session of sessions) {
-            const interval = deriveTimeOffInterval(
-              day.toISODate()!,
-              session,
-              business.timezone,
-            );
-            if (
-              interval.startsAt.getTime() <= input.startsAt.getTime() &&
-              interval.endsAt.getTime() >= endsAt.getTime()
-            ) {
-              containedInWorkingHours = true;
-              break;
-            }
-          }
-          if (containedInWorkingHours) break;
-          day = day.plus({ days: 1 });
-        }
-        if (!containedInWorkingHours) {
+        const sessions = await tx
+          .select()
+          .from(workingHours)
+          .where(eq(workingHours.staffId, input.staffId));
+        if (
+          !isWithinWorkingHours(sessions, business.timezone, input.startsAt, endsAt)
+        ) {
           throw new ConflictError('Booking must fit within the staff working hours');
         }
 
@@ -290,33 +259,15 @@ export class BookingsRepository {
         const endsAt = new Date(
           input.startsAt.getTime() + service.durationInMinutes * 60_000,
         );
-        const localStart = DateTime.fromJSDate(input.startsAt, { zone: business.timezone });
-        const localEnd = DateTime.fromJSDate(endsAt, { zone: business.timezone });
-        const firstSessionDay = localStart.startOf('day').minus({ days: 1 });
-        const lastSessionDay = localEnd.minus({ milliseconds: 1 }).startOf('day');
-        let day = firstSessionDay;
-        let contained = false;
-        while (day <= lastSessionDay) {
-          const sessions = await tx
-            .select()
-            .from(workingHours)
-            .where(
-              and(
-                eq(workingHours.staffId, booking.staffId),
-                eq(workingHours.weekday, day.weekday % 7),
-              ),
-            );
-          for (const session of sessions) {
-            const interval = deriveTimeOffInterval(day.toISODate()!, session, business.timezone);
-            if (interval.startsAt <= input.startsAt && interval.endsAt >= endsAt) {
-              contained = true;
-              break;
-            }
-          }
-          if (contained) break;
-          day = day.plus({ days: 1 });
+        const sessions = await tx
+          .select()
+          .from(workingHours)
+          .where(eq(workingHours.staffId, booking.staffId));
+        if (
+          !isWithinWorkingHours(sessions, business.timezone, input.startsAt, endsAt)
+        ) {
+          throw new ConflictError('Booking must fit within the staff working hours');
         }
-        if (!contained) throw new ConflictError('Booking must fit within the staff working hours');
 
         const [timeOffConflict] = await tx
           .select({ id: timeOff.id })

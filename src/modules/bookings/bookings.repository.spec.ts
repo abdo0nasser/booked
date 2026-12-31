@@ -937,4 +937,23 @@ suite('BookingsRepository PostgreSQL integration', () => {
     const unchanged = await db.select().from(timeOff).where(eq(timeOff.id, existingTimeOff.id));
     expect(unchanged[0].startsAt.toISOString()).toBe('2031-01-02T15:00:00.000Z');
   });
+  it('books around a nonexistent DST-gap working-hours session', async () => {
+    await db.update(businesses).set({ timezone: 'America/New_York' }).where(eq(businesses.id, businessId));
+    try {
+      // 2031-03-09 is the US spring-forward Sunday; 02:30 local does not exist.
+      await db.insert(workingHours).values([
+        { staffId, weekday: 0, startMinute: 150, durationMinutes: 60 },
+        { staffId, weekday: 0, startMinute: 600, durationMinutes: 480 },
+        { staffId, weekday: 1, startMinute: 600, durationMinutes: 480 },
+      ]);
+      await expect(
+        repository.create({ customerId, businessId, staffId, serviceId, startsAt: new Date('2031-03-09T15:00:00Z') }),
+      ).resolves.toMatchObject({ status: 'confirmed' });
+      await expect(
+        repository.create({ customerId, businessId, staffId, serviceId, startsAt: new Date('2031-03-10T15:00:00Z') }),
+      ).resolves.toMatchObject({ status: 'confirmed' });
+    } finally {
+      await db.update(businesses).set({ timezone: 'UTC' }).where(eq(businesses.id, businessId));
+    }
+  });
 });

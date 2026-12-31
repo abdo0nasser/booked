@@ -14,13 +14,12 @@ import {
 import { businesses } from '../../../database/schema/businesses.schema.js';
 import { staffMembers } from '../../../database/schema/staff-members.schema.js';
 import { bookings } from '../../../database/schema/bookings.schema.js';
-import { DateTime } from 'luxon';
 import {
   NewWorkingHours,
   workingHours,
 } from '../../../database/schema/working-hours.schema.js';
 import { findConflictingWorkingHours } from './working-hours-overlap.js';
-import { deriveTimeOffInterval } from '../time-off/time-off-interval.js';
+import { isWithinWorkingHours } from '../../bookings/booking-working-hours.js';
 
 @Injectable()
 export class WorkingHoursRepository {
@@ -285,20 +284,12 @@ export class WorkingHoursRepository {
       );
 
     for (const booking of futureBookings) {
-      const localStart = DateTime.fromJSDate(booking.startsAt, { zone: timezone });
-      const covered = [-1, 0].some((dayOffset) => {
-        const sessionDate = localStart
-          .startOf('day')
-          .plus({ days: dayOffset })
-          .toISODate()!;
-        return sessions.some((session) => {
-          if (session.weekday !== DateTime.fromISO(sessionDate, { zone: timezone }).weekday % 7) {
-            return false;
-          }
-          const interval = deriveTimeOffInterval(sessionDate, session, timezone);
-          return interval.startsAt <= booking.startsAt && interval.endsAt >= booking.endsAt;
-        });
-      });
+      const covered = isWithinWorkingHours(
+        sessions,
+        timezone,
+        booking.startsAt,
+        booking.endsAt,
+      );
       if (!covered) {
         throw new ConflictError(
           'Working-hours change conflicts with a confirmed booking',
