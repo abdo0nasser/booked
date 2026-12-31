@@ -28,12 +28,12 @@ Thumbs.db
 *.swp
 *.swo
 
-# Migrations
-src/database/migrations
-
 # Testing tools
 insomnia-*
 
 # AI Tooling
 docs/*
 .superpowers/*
+graphify-out/*
+.opencode/*
+AGENTS.md
