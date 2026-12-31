@@ -1,11 +1,8 @@
 import {
   Controller,
   FileTypeValidator,
-  Get,
   MaxFileSizeValidator,
-  Param,
   ParseFilePipe,
-  ParseIntPipe,
   Post,
   UnsupportedMediaTypeException,
   UploadedFile,
@@ -14,7 +11,6 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import multer from 'multer';
 import { UsersService } from './user.service.js';
-import { Public } from '../../common/decorators/public.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import type { JwtPayload } from '../../common/interfaces/jwt-payload.js';
 import {
